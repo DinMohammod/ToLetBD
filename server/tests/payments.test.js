@@ -84,7 +84,9 @@ describe('unlock and payments', () => {
     const id = await createLiveListing(o.token, adminTok);
 
     await request(app).post(`${API}/payments/unlock/${id}`).expect(401);
-    await auth(request(app).post(`${API}/payments/unlock/${id}`), o.token).expect(400);
+    // Owner accounts never unlock contact details (their own listing included).
+    const res = await auth(request(app).post(`${API}/payments/unlock/${id}`), o.token).expect(403);
+    expect(res.body.error.code).toBe('SEEKER_ONLY');
   });
 
   it('keeps listing locked on pending/failed/cancelled and unlocks permanently on paid success', async () => {

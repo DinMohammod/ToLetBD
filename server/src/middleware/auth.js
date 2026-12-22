@@ -1,5 +1,8 @@
 import { ERROR_CODES, USER_STATUS } from '@pp/shared';
 import { forbidden, unauthenticated } from '../lib/errors.js';
+import { SEEKER_ONLY_MESSAGES, isSeekerAccount, seekerOnly } from '../lib/roles.js';
+
+export { SEEKER_ONLY_MESSAGES };
 import { verifyAccessToken } from '../modules/auth/tokens.js';
 import { User } from '../modules/users/user.model.js';
 
@@ -67,6 +70,15 @@ export const requireRole =
   (req, _res, next) => {
     if (!req.user) return next(unauthenticated());
     if (!roles.some((r) => req.user.roles.includes(r))) return next(forbidden());
+    next();
+  };
+
+/** Route guard for seeker purchases (packs, contact unlocks). Use after requireAuth. */
+export const requireSeeker =
+  (message = SEEKER_ONLY_MESSAGES.packs) =>
+  (req, _res, next) => {
+    if (!req.user) return next(unauthenticated());
+    if (!isSeekerAccount(req.user)) return next(seekerOnly(message));
     next();
   };
 

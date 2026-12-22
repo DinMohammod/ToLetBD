@@ -1,8 +1,9 @@
 import crypto from 'node:crypto';
 import mongoose from 'mongoose';
-import { AVAILABILITY, LISTING_STATUS, PAYMENT_STATUS } from '@pp/shared';
+import { AVAILABILITY, LISTING_STATUS, PAYMENT_STATUS, ROLES } from '@pp/shared';
 import { getEnv } from '../../config/env.js';
-import { badRequest, conflict, notFound } from '../../lib/errors.js';
+import { badRequest, conflict, forbidden, notFound } from '../../lib/errors.js';
+import { SEEKER_ONLY_MESSAGES, isSeekerAccount, seekerOnly } from '../../lib/roles.js';
 import { decryptField } from '../../lib/fieldCrypto.js';
 import { getPaymentProvider, sslcommerzProvider } from '../../providers/payment/index.js';
 import { AUDIT_ACTIONS, audit } from '../audit/audit.service.js';
@@ -54,6 +55,9 @@ const generateTranId = () =>
  * Returns { listing, existingUnlock }. A rented listing is refused unless already unlocked.
  */
 export async function loadUnlockableListing(user, listingId) {
+  // Also checked on the routes; here so every unlock path (pack, credit, free, paid) refuses
+  // owner, agent and admin accounts.
+  if (!isSeekerAccount(user)) throw seekerOnly(SEEKER_ONLY_MESSAGES.unlock);
   const _id = oid(listingId);
   const listing = _id && (await Listing.findOne({ _id, status: LISTING_STATUS.PUBLISHED }).lean());
   if (!listing || !(await isSubcategoryVisible(listing.subcategoryKey, listing.categoryKey))) {
@@ -394,10 +398,32 @@ export async function getMockPayment(user, tranId) {
   };
 }
 
+/** Payment kinds a seeker buys; the rest (owner plans, featured boosts) are for owners and agents. */
+const SEEKER_PAYMENT_KINDS = new Set(['unlock', 'subscription', 'category_pack']);
+
+/**
+ * The account confirming a payment must still be allowed to buy what it is for. Payments are only
+ * created for the right account type, so this matters for a payment started before the account
+ * type rules existed. Gateway callbacks are not checked here: by then the money has been taken.
+ */
+function assertMayComplete(user, payment) {
+  const kind = payment.kind ?? 'unlock';
+  if (SEEKER_PAYMENT_KINDS.has(kind)) {
+    if (!isSeekerAccount(user)) {
+      throw seekerOnly(
+        kind === 'unlock' ? SEEKER_ONLY_MESSAGES.unlock : SEEKER_ONLY_MESSAGES.packs,
+      );
+    }
+  } else if (!user.roles.includes(ROLES.OWNER) && !user.roles.includes(ROLES.AGENT)) {
+    throw forbidden('Only property owner accounts can buy owner plans and featured boosts.');
+  }
+}
+
 export async function completeMockPayment(user, tranId, { outcome }, req) {
   if (getEnv().PAYMENT_PROVIDER !== 'mock') throw notFound('Not found');
   const payment = await Payment.findOne({ tranId, user: user._id }).lean();
   if (!payment) throw notFound('Payment not found');
+  if (outcome === 'success') assertMayComplete(user, payment);
   return finalizePayment(
     {
       tranId,

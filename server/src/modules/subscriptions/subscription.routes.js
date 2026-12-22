@@ -7,7 +7,7 @@ import {
   autoRenewSchema,
   subscribeSchema,
 } from '@pp/shared';
-import { requireAuth } from '../../middleware/auth.js';
+import { SEEKER_ONLY_MESSAGES, requireAuth, requireSeeker } from '../../middleware/auth.js';
 import { validate } from '../../middleware/validate.js';
 import * as adminSvc from './subscription.admin.service.js';
 import * as svc from './subscription.service.js';
@@ -32,6 +32,7 @@ subscriptionsRouter.get('/me', requireAuth, noStore, async (req, res) => {
 subscriptionsRouter.post(
   '/subscribe',
   requireAuth,
+  requireSeeker(SEEKER_ONLY_MESSAGES.packs),
   validate({ body: subscribeSchema }),
   async (req, res) => {
     res.status(201).json(await svc.startSubscription(req.user, req.body, req));
@@ -52,6 +53,7 @@ export const listingUnlockRouter = Router({ mergeParams: true });
 listingUnlockRouter.post(
   '/',
   requireAuth,
+  requireSeeker(SEEKER_ONLY_MESSAGES.unlock),
   noStore,
   validate({ params: z.object({ id: z.string().regex(/^[a-f0-9]{24}$/, 'Not found') }) }),
   async (req, res) => {

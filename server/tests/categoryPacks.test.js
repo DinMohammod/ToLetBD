@@ -6,7 +6,7 @@ import { UserCategoryPack } from '../src/modules/categoryPacks/categoryPack.mode
 import { ensureCatalogSeeded } from '../src/modules/catalog/catalog.service.js';
 import { Listing } from '../src/modules/listings/listing.model.js';
 import { ensureLocationsSeeded } from '../src/modules/locations/location.service.js';
-import { Unlock } from '../src/modules/payments/payment.model.js';
+import { Payment, Unlock } from '../src/modules/payments/payment.model.js';
 import { ensurePricingSeeded } from '../src/modules/pricing/pricing.service.js';
 import { adminToken, makeApp, makeOwnerEligible, signUp } from './helpers.js';
 
@@ -253,5 +253,100 @@ describe('admin pack settings', () => {
       .expect(403);
     const list = await auth(request(app).get(`${API}/admin/category-packs`), adminTok).expect(200);
     expect(list.body.packs).toHaveLength(16);
+  });
+});
+
+describe('seeker purchases are for seeker accounts only (server-side)', () => {
+  const expectSeekerOnly = (res, what) => {
+    expect(res.body.error.code).toBe('SEEKER_ONLY');
+    expect(res.body.error.message).toBe(`Only property seeker accounts can ${what}.`);
+  };
+
+  it('refuses packs and contact unlocks to owner and admin accounts, creating no payment', async () => {
+    const id = await liveListing();
+    const other = await signUp(app, { phone: '01712345679', accountType: 'owner' });
+    for (const tok of [other.token, adminTok]) {
+      expectSeekerOnly(
+        await auth(request(app).post(`${API}/user/subscriptions/subscribe`), tok)
+          .send({ plan: 'apartment' })
+          .expect(403),
+        'purchase seeker packs',
+      );
+      expectSeekerOnly(await unlock(id, tok).expect(403), 'unlock contact details');
+      expectSeekerOnly(
+        await auth(request(app).post(`${API}/payments/unlock/${id}`), tok).expect(403),
+        'unlock contact details',
+      );
+      // The retired credit-plan route is guarded too.
+      expectSeekerOnly(
+        await auth(request(app).post(`${API}/subscriptions/subscribe`), tok)
+          .send({ plan: 'basic' })
+          .expect(403),
+        'purchase seeker packs',
+      );
+    }
+    expect(await Payment.countDocuments()).toBe(0);
+    expect(await Unlock.countDocuments()).toBe(0);
+    expect(await UserCategoryPack.countDocuments()).toBe(0);
+  });
+
+  it('still lets a seeker buy a pack and unlock', async () => {
+    const id = await liveListing();
+    const u = await signUp(app, { phone: '01912345678' });
+    await buyPack(u.token, 'apartment');
+    const res = await unlock(id, u.token).expect(200);
+    expect(res.body).toMatchObject({ unlocked: true, source: 'pack' });
+  });
+
+  it("won't let an owner confirm a seeker payment created for them before the rule existed", async () => {
+    const id = await liveListing();
+    const other = await signUp(app, { phone: '01712345679', accountType: 'owner' });
+    const tranIds = ['TPLEGACY000001', 'TLLEGACY000002'];
+    await Payment.create([
+      {
+        tranId: tranIds[0],
+        kind: 'category_pack',
+        user: other.user.id,
+        packSlug: 'apartment',
+        amountBdt: 399,
+        status: 'pending',
+        provider: 'mock',
+        pricingVersion: 1,
+      },
+      {
+        tranId: tranIds[1],
+        user: other.user.id,
+        listing: id,
+        subcategoryKey: 'apartment',
+        amountBdt: 50,
+        status: 'pending',
+        provider: 'mock',
+        pricingVersion: 1,
+      },
+    ]);
+    for (const tranId of tranIds) {
+      const res = await auth(
+        request(app).post(`${API}/payments/mock/${tranId}/complete`),
+        other.token,
+      )
+        .send({ outcome: 'success' })
+        .expect(403);
+      expect(res.body.error.code).toBe('SEEKER_ONLY');
+    }
+    expect(await Payment.countDocuments({ status: 'paid' })).toBe(0);
+    expect(await UserCategoryPack.countDocuments()).toBe(0);
+    expect(await Unlock.countDocuments()).toBe(0);
+  });
+
+  it('keeps owner plans and featured boosts closed to seeker accounts', async () => {
+    const id = await liveListing();
+    const u = await signUp(app, { phone: '01912345678' });
+    await auth(request(app).post(`${API}/owner/subscription/subscribe`), u.token)
+      .send({ plan: 'starter' })
+      .expect(403);
+    await auth(request(app).post(`${API}/owner/listings/${id}/feature`), u.token)
+      .send({ plan: 'boost' })
+      .expect(403);
+    expect(await Payment.countDocuments()).toBe(0);
   });
 });

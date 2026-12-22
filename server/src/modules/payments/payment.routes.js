@@ -2,7 +2,7 @@ import express, { Router } from 'express';
 import { z } from 'zod';
 import { mockCompletePaymentSchema } from '@pp/shared';
 import { getEnv } from '../../config/env.js';
-import { requireAuth } from '../../middleware/auth.js';
+import { SEEKER_ONLY_MESSAGES, requireAuth, requireSeeker } from '../../middleware/auth.js';
 import { validate } from '../../middleware/validate.js';
 import * as svc from './payment.service.js';
 
@@ -15,6 +15,7 @@ export const paymentsRouter = Router();
 paymentsRouter.post(
   '/unlock/:listingId',
   requireAuth,
+  requireSeeker(SEEKER_ONLY_MESSAGES.unlock),
   validate({ params: listingIdParams }),
   async (req, res) => {
     const result = await svc.startUnlockPayment(req.user, req.validated.params.listingId, req);

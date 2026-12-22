@@ -2,7 +2,8 @@ import crypto from 'node:crypto';
 import mongoose from 'mongoose';
 import { CATEGORY_PACKS, CATEGORY_PACK_RULES, PAYMENT_STATUS } from '@pp/shared';
 import { getEnv } from '../../config/env.js';
-import { badRequest, forbidden, notFound } from '../../lib/errors.js';
+import { badRequest, notFound } from '../../lib/errors.js';
+import { SEEKER_ONLY_MESSAGES, isSeekerAccount, seekerOnly } from '../../lib/roles.js';
 import { logger } from '../../lib/logger.js';
 import { getPaymentProvider } from '../../providers/payment/index.js';
 import { AUDIT_ACTIONS, audit } from '../audit/audit.service.js';
@@ -82,7 +83,8 @@ export async function listPackPlans() {
 // ---------------------------------------------------------------- buying
 
 export async function buyPack(user, { plan: slug }, req) {
-  if (user.hasRole?.('admin')) throw forbidden('Admin accounts don’t buy packs');
+  // Also checked on the route; kept here so no other caller can sell a pack to a non-seeker.
+  if (!isSeekerAccount(user)) throw seekerOnly(SEEKER_ONLY_MESSAGES.packs);
   await ensurePacksSeeded();
   const plan = await CategoryPackPlan.findOne({ categorySlug: slug, isActive: true }).lean();
   if (!plan) throw notFound('This pack is not available');

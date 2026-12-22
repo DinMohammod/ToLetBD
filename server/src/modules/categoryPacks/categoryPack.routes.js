@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import { z } from 'zod';
 import { CATEGORY_PACK_SLUGS, adminUpdatePackSchema, buyPackSchema } from '@pp/shared';
-import { requireAuth } from '../../middleware/auth.js';
+import { SEEKER_ONLY_MESSAGES, requireAuth, requireSeeker } from '../../middleware/auth.js';
 import { validate } from '../../middleware/validate.js';
 import * as svc from './categoryPack.service.js';
 
@@ -21,6 +21,7 @@ userPacksRouter.get('/subscriptions/plans', async (_req, res) => {
 userPacksRouter.post(
   '/subscriptions/subscribe',
   requireAuth,
+  requireSeeker(SEEKER_ONLY_MESSAGES.packs),
   validate({ body: buyPackSchema }),
   async (req, res) => {
     res.status(201).json(await svc.buyPack(req.user, req.body, req));

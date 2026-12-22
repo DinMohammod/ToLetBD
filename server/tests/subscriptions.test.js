@@ -232,7 +232,7 @@ describe('unlocking with credit', () => {
     const a = await liveListing();
     const u = await signUp(app, { phone: '01812345678' });
     await buy(u.token, 'basic');
-    await unlock(a, ownerTok).expect(400);
+    await unlock(a, ownerTok).expect(403); // owner accounts never unlock (own listing included)
 
     await Listing.updateOne({ _id: a }, { availability: 'rented' });
     await unlock(a, u.token).expect(409);
