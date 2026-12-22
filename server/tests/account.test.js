@@ -1,5 +1,7 @@
 import request from 'supertest';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { Otp } from '../src/modules/auth/otp.model.js';
+import { PhoneChangeQuota } from '../src/modules/users/phoneChangeQuota.model.js';
 import { testOutbox } from '../src/providers/sms/index.js';
 import { PASSWORD, lastCode, makeApp, signUp } from './helpers.js';
 
@@ -155,5 +157,142 @@ describe('number-change rate limits', () => {
       });
     for (let i = 0; i < 10; i += 1) expect((await verify()).status).not.toBe(429);
     expect((await verify()).status).toBe(429);
+  });
+});
+
+describe('number-change quota: concurrency, privacy and account scoping', () => {
+  afterEach(() => vi.useRealTimers());
+  const send = (app, tok, phone) =>
+    auth(request(app).post(`${API}/users/me/phone`), tok).send({ phone });
+  const verify = (app, tok, phone, code) =>
+    auth(request(app).post(`${API}/users/me/phone/verify`), tok).send({ phone, code });
+  const quotaOf = (userId) => PhoneChangeQuota.findOne({ user: userId }).lean();
+  const numbers = (n) => Array.from({ length: n }, (_, i) => `0181111111${i}`);
+
+  it('lets only 3 of 10 simultaneous sends to different numbers through', async () => {
+    const app = makeApp();
+    const u = await signUp(app, { phone: '01712345678' });
+    const smsBefore = testOutbox.length;
+    const res = await Promise.all(numbers(10).map((p) => send(app, u.token, p)));
+    const codes = res.map((r) => r.status);
+    expect(codes.filter((c) => c === 200)).toHaveLength(3);
+    expect(codes.filter((c) => c === 429)).toHaveLength(7);
+    expect(
+      res.filter((r) => r.status === 429).every((r) => r.body.error.code === 'OTP_DAILY_LIMIT'),
+    ).toBe(true);
+    expect((await quotaOf(u.user.id)).sends).toHaveLength(3);
+    expect(testOutbox.length - smsBefore).toBe(3);
+  });
+
+  it('never records more than 5 sends, even when requests race', async () => {
+    const app = makeApp();
+    const u = await signUp(app, { phone: '01712345678' });
+    let now = Date.now();
+    vi.useFakeTimers({ toFake: ['Date'], now });
+    const smsBefore = testOutbox.length;
+    const three = numbers(3);
+    const round1 = await Promise.all(three.map((p) => send(app, u.token, p)));
+    expect(round1.every((r) => r.status === 200)).toBe(true);
+    now += 61 * 1000;
+    vi.setSystemTime(now);
+    const round2 = await Promise.all(three.map((p) => send(app, u.token, p)));
+    expect(round2.filter((r) => r.status === 200)).toHaveLength(2);
+    expect(round2.filter((r) => r.status === 429)).toHaveLength(1);
+    expect((await quotaOf(u.user.id)).sends).toHaveLength(5);
+    expect(testOutbox.length - smsBefore).toBe(5);
+  });
+
+  it('keeps the daily cap across restarts, while memory limits reset', async () => {
+    const plain = makeApp();
+    const u = await signUp(plain, { phone: '01712345678' });
+    for (const p of numbers(3)) await send(plain, u.token, p).expect(200);
+
+    // Hit the in-memory per-account request limit on one app instance.
+    const limited = makeApp({ rateLimits: true });
+    for (let i = 0; i < 5; i += 1) await send(limited, u.token, 'bad').expect(400);
+    expect((await send(limited, u.token, 'bad').expect(429)).body.error.code).toBe('RATE_LIMITED');
+
+    // A fresh instance (as after a restart): the memory limit is gone, the database cap is not.
+    const restarted = makeApp({ rateLimits: true });
+    const res = await send(restarted, u.token, '01844444444').expect(429);
+    expect(res.body.error.code).toBe('OTP_DAILY_LIMIT');
+  });
+
+  it('turns away the 11th confirm before the code is checked', async () => {
+    const app = makeApp({ rateLimits: true });
+    const u = await signUp(app, { phone: '01712345678' });
+    await send(app, u.token, '01811111110').expect(200);
+    for (let i = 0; i < 10; i += 1) await verify(app, u.token, 'bad', '1').expect(400);
+    const blocked = await verify(app, u.token, '01811111110', '000000').expect(429);
+    expect(blocked.body.error.code).toBe('RATE_LIMITED');
+    const otp = await Otp.findOne({ phone: '01811111110', user: u.user.id }).lean();
+    expect(otp.attempts).toBe(0);
+  });
+
+  it('ties codes to the account that asked for them', async () => {
+    const app = makeApp();
+    const a = await signUp(app, { phone: '01712345678' });
+    const b = await signUp(app, { phone: '01912345678' });
+    let now = Date.now();
+    vi.useFakeTimers({ toFake: ['Date'], now });
+    const n = '01811111110';
+    await send(app, a.token, n).expect(200);
+    const codeForA = lastCode(n);
+
+    // B can't use A's code, and the failed try doesn't touch A's code.
+    expect((await verify(app, b.token, n, codeForA).expect(400)).body.error.code).toBe(
+      'OTP_EXPIRED',
+    );
+    // B asking for its own code for the same number doesn't cancel A's.
+    now += 61 * 1000;
+    vi.setSystemTime(now);
+    await send(app, b.token, n).expect(200);
+    const aCode = await Otp.findOne({ phone: n, user: a.user.id }).lean();
+    expect(aCode.consumedAt).toBeUndefined();
+    expect(aCode.attempts).toBe(0);
+
+    await verify(app, a.token, n, codeForA).expect(200);
+  });
+
+  it('releases only its own reservation when refused before sending', async () => {
+    const app = makeApp();
+    const u = await signUp(app, { phone: '01712345678' });
+    await send(app, u.token, '01811111110').expect(200);
+    const first = (await quotaOf(u.user.id)).sends[0];
+    const smsBefore = testOutbox.length;
+    const cooldown = await send(app, u.token, '01811111110').expect(429);
+    expect(cooldown.body.error.code).toBe('OTP_COOLDOWN');
+    expect(testOutbox.length).toBe(smsBefore);
+    const after = (await quotaOf(u.user.id)).sends;
+    expect(after).toHaveLength(1);
+    expect(after[0].rid).toBe(first.rid);
+  });
+
+  it('sends no SMS when a request limit refuses', async () => {
+    const app = makeApp({ rateLimits: true });
+    const u = await signUp(app, { phone: '01712345678' });
+    await send(app, u.token, '01811111110').expect(200);
+    for (let i = 0; i < 4; i += 1) await send(app, u.token, 'bad').expect(400);
+    const smsBefore = testOutbox.length;
+    expect((await send(app, u.token, '01811111111').expect(429)).body.error.code).toBe(
+      'RATE_LIMITED',
+    );
+    expect(testOutbox.length).toBe(smsBefore);
+  });
+
+  it('stores no phone numbers and counts one number in any format once', async () => {
+    const app = makeApp();
+    const u = await signUp(app, { phone: '01712345678' });
+    let now = Date.now();
+    vi.useFakeTimers({ toFake: ['Date'], now });
+    await send(app, u.token, '01811111110').expect(200);
+    now += 61 * 1000;
+    vi.setSystemTime(now);
+    await send(app, u.token, '+8801811111110').expect(200);
+    const quota = await quotaOf(u.user.id);
+    expect(quota.sends).toHaveLength(2);
+    expect(new Set(quota.sends.map((x) => x.phoneHash)).size).toBe(1);
+    expect(quota.sends[0].phoneHash).toMatch(/^[a-f0-9]{64}$/);
+    expect(JSON.stringify(quota)).not.toMatch(/1811111110/);
   });
 });

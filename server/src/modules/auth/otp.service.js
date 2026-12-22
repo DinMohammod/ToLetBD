@@ -24,7 +24,9 @@ const MESSAGES = {
 
 /**
  * Creates and sends a code, enforcing a resend cooldown and an hourly cap per phone and purpose.
- * userId (optional) records which signed-in account asked, for per-account caps.
+ * userId (optional): the signed-in account that asked (changing the mobile number). The code is
+ * then tied to that account: only its own older codes are cancelled, and only it can use the code.
+ * Without userId (sign-up, password reset) nothing changes.
  */
 export async function issueOtp(phone, purpose, { userId } = {}) {
   const now = Date.now();
@@ -48,9 +50,10 @@ export async function issueOtp(phone, purpose, { userId } = {}) {
     throw tooManyRequests('Too many codes requested. Please try again later.');
   }
 
-  // Only the newest code is valid.
+  // Only the newest code is valid (per account when userId is given, so one account can't cancel
+  // another account's code for the same number).
   await Otp.updateMany(
-    { phone, purpose, consumedAt: null },
+    { phone, purpose, consumedAt: null, ...(userId ? { user: userId } : {}) },
     { $set: { consumedAt: new Date(now) } },
   );
 
@@ -66,9 +69,17 @@ export async function issueOtp(phone, purpose, { userId } = {}) {
   return { expiresInSeconds: OTP_TTL_SECONDS, cooldownSeconds: OTP_RESEND_COOLDOWN_SECONDS };
 }
 
-/** Checks a code and consumes it on success. Wrong codes count attempts; the code dies after the limit. */
-export async function consumeOtp(phone, purpose, code) {
-  const otp = await Otp.findOne({ phone, purpose, consumedAt: null }).sort({ createdAt: -1 });
+/**
+ * Checks a code and consumes it on success. Wrong codes count attempts; the code dies after the limit.
+ * userId (optional): only a code sent at that account's request is accepted.
+ */
+export async function consumeOtp(phone, purpose, code, { userId } = {}) {
+  const otp = await Otp.findOne({
+    phone,
+    purpose,
+    consumedAt: null,
+    ...(userId ? { user: userId } : {}),
+  }).sort({ createdAt: -1 });
   if (!otp || otp.expiresAt.getTime() < Date.now()) {
     throw new AppError(
       400,
