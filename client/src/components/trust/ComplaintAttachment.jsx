@@ -3,6 +3,7 @@ import { ImageOff, Paperclip } from 'lucide-react';
 import { Skeleton } from '@/components/ui/feedback';
 import { Lightbox } from '@/components/ui/lightbox';
 import { useProtectedImage } from '@/lib/useProtectedImage';
+import { msg } from '@/i18n';
 
 /**
  * A complaint screenshot. It has no public address: it is fetched with the signed-in session from
@@ -21,7 +22,7 @@ export function ComplaintAttachment({ path, label = 'Evidence', loadOnClick = fa
         onClick={() => setWanted(true)}
         className="inline-flex w-fit items-center gap-1 text-xs font-medium text-primary hover:underline"
       >
-        <Paperclip className="size-3.5" aria-hidden /> View attachment
+        <Paperclip className="size-3.5" aria-hidden /> {msg('View attachment')}
       </button>
     );
   }
@@ -29,24 +30,25 @@ export function ComplaintAttachment({ path, label = 'Evidence', loadOnClick = fa
     <div className="grid gap-1.5 text-sm">
       <span className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
         <Paperclip className="size-3.5" aria-hidden /> {label}
-        {url && ' (click to open full size)'}
+        {url && msg(' (click to open full size)')}
       </span>
       {loading ? (
         <Skeleton className="h-40 w-full rounded-xl" />
       ) : error || !url ? (
         <p className="flex items-center gap-1.5 rounded-xl border border-dashed p-3 text-xs text-muted-foreground">
-          <ImageOff className="size-4" aria-hidden /> This attachment is no longer available.
+          <ImageOff className="size-4" aria-hidden />{' '}
+          {msg('This attachment is no longer available.')}
         </p>
       ) : (
         <button
           type="button"
           onClick={() => setZoomed(true)}
           className="w-fit"
-          aria-label={`Open ${label.toLowerCase()} full size`}
+          aria-label={msg('Open {value} full size', { value: label.toLowerCase() })}
         >
           <img
             src={url}
-            alt={`${label} attached by the reporter`}
+            alt={msg('{label} attached by the reporter', { label })}
             className="max-h-72 w-full rounded-xl border bg-muted object-contain"
           />
         </button>

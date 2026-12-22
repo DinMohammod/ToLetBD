@@ -28,6 +28,7 @@ import { ApiError, api } from '@/lib/api';
 import { CategoryPacksAdmin } from '@/components/admin/CategoryPacksAdmin';
 import { AdminNav } from './AdminNav';
 import { formatBdt, formatDate } from '@/lib/formatters';
+import { msg } from '@/i18n';
 
 // ------------------------------------------------------------------ refund tool
 
@@ -60,7 +61,11 @@ function RefundDialog({ user, unlock, onClose }) {
       queryClient.invalidateQueries({ queryKey: ['admin-user-credit', user.id] });
       queryClient.invalidateQueries({ queryKey: ['admin-subscription-stats'] });
       toast(
-        `Refunded ${formatBdt(res.refundedBdt)} to ${user.name}. New balance ${formatBdt(res.remainingCredit)}.`,
+        msg('Refunded {bdt} to {name}. New balance {bdt2}.', {
+          bdt: formatBdt(res.refundedBdt),
+          name: user.name,
+          bdt2: formatBdt(res.remainingCredit),
+        }),
       );
       onClose();
     },
@@ -71,7 +76,7 @@ function RefundDialog({ user, unlock, onClose }) {
     <Dialog
       open={Boolean(unlock)}
       onClose={onClose}
-      title="Refund credit"
+      title={msg('Refund credit')}
       description={unlock ? `${user.name} · ${unlock.title}` : ''}
     >
       {unlock && (
@@ -84,7 +89,7 @@ function RefundDialog({ user, unlock, onClose }) {
           }}
         >
           <div className="grid gap-1.5">
-            <Label htmlFor="refund-reason">Reason</Label>
+            <Label htmlFor="refund-reason">{msg('Reason')}</Label>
             <NativeSelect
               id="refund-reason"
               value={reason}
@@ -98,7 +103,9 @@ function RefundDialog({ user, unlock, onClose }) {
             </NativeSelect>
           </div>
           <div className="grid gap-1.5">
-            <Label htmlFor="refund-amount">Amount (max {formatBdt(unlock.amountBdt)})</Label>
+            <Label htmlFor="refund-amount">
+              {msg('Amount (max {bdt})', { bdt: formatBdt(unlock.amountBdt) })}
+            </Label>
             <Input
               id="refund-amount"
               inputMode="numeric"
@@ -107,27 +114,31 @@ function RefundDialog({ user, unlock, onClose }) {
             />
           </div>
           <div className="grid gap-1.5">
-            <Label htmlFor="refund-note">Admin note (shown in the user’s credit history)</Label>
+            <Label htmlFor="refund-note">
+              {msg('Admin note (shown in the user’s credit history)')}
+            </Label>
             <Textarea
               id="refund-note"
               rows={2}
               maxLength={300}
               value={note}
               onChange={(e) => setNote(e.target.value)}
-              placeholder="e.g. Both phone numbers were switched off; confirmed by our call."
+              placeholder={msg('e.g. Both phone numbers were switched off; confirmed by our call.')}
             />
           </div>
           {error && <Alert variant="destructive">{error}</Alert>}
           <p className="text-xs text-muted-foreground">
-            The credit goes back into the user’s active plan. One refund per unlock; never cash.
+            {msg(
+              'The credit goes back into the user’s active plan. One refund per unlock; never cash.',
+            )}
           </p>
           <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
             <Button type="button" variant="outline" onClick={onClose}>
-              Cancel
+              {msg('Cancel')}
             </Button>
             <Button type="submit" disabled={refund.isPending || note.trim().length < 5}>
-              {refund.isPending ? <Spinner /> : <Undo2 aria-hidden />} Refund{' '}
-              {formatBdt(Number(amount) || 0)}
+              {refund.isPending ? <Spinner /> : <Undo2 aria-hidden />}{' '}
+              {msg('Refund {bdt}', { bdt: formatBdt(Number(amount) || 0) })}
             </Button>
           </div>
         </form>
@@ -157,17 +168,17 @@ function UserCredit({ userId }) {
         {sub ? (
           <p className="text-right">
             <span className="font-semibold capitalize">{sub.planSlug}</span> ·{' '}
-            <strong className="text-primary">{formatBdt(sub.remainingCredit)}</strong> left
+            <strong className="text-primary">{formatBdt(sub.remainingCredit)}</strong> {msg('left')}
             <span className="block text-xs text-muted-foreground">
-              until {formatDate(sub.expiresAt)}
+              {msg('until {date}', { date: formatDate(sub.expiresAt) })}
             </span>
           </p>
         ) : (
-          <Badge variant="outline">No active plan: refunds need one</Badge>
+          <Badge variant="outline">{msg('No active plan: refunds need one')}</Badge>
         )}
       </div>
       {creditUnlocks.length === 0 ? (
-        <p className="text-sm text-muted-foreground">No unlocks paid with credit.</p>
+        <p className="text-sm text-muted-foreground">{msg('No unlocks paid with credit.')}</p>
       ) : (
         <ul className="grid gap-2">
           {creditUnlocks.map((u) => (
@@ -178,14 +189,19 @@ function UserCredit({ userId }) {
               <div className="min-w-0">
                 <p className="truncate font-medium">{u.title}</p>
                 <p className="text-xs text-muted-foreground">
-                  {formatBdt(u.amountBdt)} credit · {formatDate(u.unlockedAt)}
+                  {msg('{bdt} credit · {date}', {
+                    bdt: formatBdt(u.amountBdt),
+                    date: formatDate(u.unlockedAt),
+                  })}
                 </p>
               </div>
               {u.refundedAt ? (
-                <Badge variant="free">Refunded {formatDate(u.refundedAt)}</Badge>
+                <Badge variant="free">
+                  {msg('Refunded {date}', { date: formatDate(u.refundedAt) })}
+                </Badge>
               ) : (
                 <Button size="sm" variant="outline" disabled={!sub} onClick={() => setRefunding(u)}>
-                  <Undo2 aria-hidden /> Refund
+                  <Undo2 aria-hidden /> {msg('Refund')}
                 </Button>
               )}
             </li>
@@ -218,11 +234,12 @@ function RefundTool() {
     >
       <div>
         <h2 id="refund-title" className="flex items-center gap-2 text-lg font-semibold">
-          <Undo2 className="size-5 text-primary" aria-hidden /> Refund credit
+          <Undo2 className="size-5 text-primary" aria-hidden /> {msg('Refund credit')}
         </h2>
         <p className="mt-1 text-sm text-muted-foreground">
-          For a wrong charge, a verified fake listing or wrong contact details. Find the user, then
-          pick the unlock.
+          {msg(
+            'For a wrong charge, a verified fake listing or wrong contact details. Find the user, then pick the unlock.',
+          )}
         </p>
       </div>
       <div className="relative">
@@ -232,8 +249,8 @@ function RefundTool() {
         />
         <Input
           type="search"
-          aria-label="Find a user"
-          placeholder="Name, phone or email"
+          aria-label={msg('Find a user')}
+          placeholder={msg('Name, phone or email')}
           value={search}
           onChange={(e) => {
             setSearch(e.target.value);
@@ -246,7 +263,7 @@ function RefundTool() {
         <ul className="grid gap-1.5">
           {isFetching && !data && <Skeleton className="h-10 w-full" />}
           {data?.items.length === 0 && (
-            <li className="text-sm text-muted-foreground">No users match.</li>
+            <li className="text-sm text-muted-foreground">{msg('No users match.')}</li>
           )}
           {data?.items.map((u) => (
             <li key={u.id}>
@@ -282,29 +299,30 @@ export default function AdminSubscriptionsPage() {
     <div className="grid gap-6">
       <AdminNav />
       <div>
-        <h1 className="text-xl font-semibold sm:text-2xl">Seeker packs &amp; credit</h1>
+        <h1 className="text-xl font-semibold sm:text-2xl">{msg('Seeker packs & credit')}</h1>
         <p className="mt-1 text-sm text-muted-foreground">
-          Category packs for people looking for a property, plus refunds and numbers for the old
-          credit plans (no longer sold; credit already bought works until it expires).{' '}
+          {msg(
+            'Category packs for people looking for a property, plus refunds and numbers for the old credit plans (no longer sold; credit already bought works until it expires).',
+          )}
         </p>
       </div>
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <StatCard
-          label="Active subscribers"
+          label={msg('Active subscribers')}
           value={s?.activeSubscribers}
           icon={Users}
           loading={!s}
         />
         <StatCard
-          label="Credit in wallets"
+          label={msg('Credit in wallets')}
           value={s ? formatBdt(s.creditInWallets) : undefined}
           icon={Coins}
           tone="info"
           loading={!s}
         />
         <StatCard
-          label="Plan revenue"
+          label={msg('Plan revenue')}
           value={s ? formatBdt(s.planRevenueBdt) : undefined}
           hint={s ? `${s.planPayments} payments` : undefined}
           icon={BadgeDollarSign}
@@ -312,7 +330,7 @@ export default function AdminSubscriptionsPage() {
           loading={!s}
         />
         <StatCard
-          label="Unlocks with credit"
+          label={msg('Unlocks with credit')}
           value={s?.creditUnlocks}
           icon={KeyRound}
           tone="warning"
@@ -323,14 +341,14 @@ export default function AdminSubscriptionsPage() {
       <section aria-labelledby="packs-title" className="grid gap-3">
         <div>
           <h2 id="packs-title" className="text-lg font-semibold">
-            Category packs
+            {msg('Category packs')}
           </h2>
           <p className="text-sm text-muted-foreground">
-            Free unlocks for one property type each. Single unlock prices are on the{' '}
+            {msg('Free unlocks for one property type each. Single unlock prices are on the')}
             <Link to="/admin/pricing" className="font-medium text-primary hover:underline">
-              Pricing
-            </Link>{' '}
-            tab.
+              {msg('Pricing')}
+            </Link>
+            {msg('tab.')}
           </p>
         </div>
         <CategoryPacksAdmin />

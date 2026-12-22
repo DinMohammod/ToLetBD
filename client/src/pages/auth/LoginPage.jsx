@@ -11,7 +11,7 @@ import { Button } from '@/components/ui/button';
 import { useAuth } from '@/auth/context';
 import { cn } from '@/lib/utils';
 import { ApiError, api, applyFieldErrors } from '@/lib/api';
-import { useI18n } from '@/i18n';
+import { useI18n, msg } from '@/i18n';
 
 const ROLE_COPY = {
   user: {
@@ -66,7 +66,7 @@ function RoleTabs({ role, onChange }) {
           )}
         >
           <span className="flex items-center gap-1.5">
-            <Icon className="size-4" aria-hidden /> {label} Sign In
+            <Icon className="size-4" aria-hidden /> {msg('{label} Sign In', { label })}
           </span>
           <span className="text-xs font-normal text-muted-foreground">{hint}</span>
         </button>
@@ -154,14 +154,14 @@ export default function LoginPage({ adminOnly = false } = {}) {
       onClick={() => clearErrors()}
       className="inline-flex items-center gap-1.5 font-medium text-primary hover:underline"
     >
-      <ArrowLeft className="size-4" aria-hidden /> Back to User / Owner Sign In
+      <ArrowLeft className="size-4" aria-hidden /> {msg('Back to User / Owner Sign In')}
     </Link>
   ) : (
     <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-2">
       <span>
-        New here?{' '}
+        {msg('New here?')}
         <Link to="/register" className="font-medium text-primary hover:underline">
-          Create an account
+          {msg('Create an account')}
         </Link>
       </span>
       <span aria-hidden className="text-border">
@@ -172,23 +172,23 @@ export default function LoginPage({ adminOnly = false } = {}) {
         onClick={() => clearErrors()}
         className="inline-flex items-center gap-1 font-medium text-muted-foreground transition-colors duration-150 hover:text-primary"
       >
-        <ShieldCheck className="size-4" aria-hidden /> Admin Sign In
+        <ShieldCheck className="size-4" aria-hidden /> {msg('Admin Sign In')}
       </Link>
     </div>
   );
 
   return (
     <AuthCard
-      title={adminMode ? 'Admin Sign In' : t(copy.title)}
+      title={adminMode ? msg('Admin Sign In') : t(copy.title)}
       description={
         adminMode
-          ? 'For ToLetBD administrators. You will be asked for your authenticator code next.'
+          ? msg('For ToLetBD administrators. You will be asked for your authenticator code next.')
           : t(copy.subtitle)
       }
       badge={
         adminMode ? (
           <span className="inline-flex items-center gap-1.5 rounded-full border border-foreground/15 bg-foreground px-2.5 py-0.5 text-xs font-semibold text-background">
-            <ShieldCheck className="size-3.5" aria-hidden /> Admin access only
+            <ShieldCheck className="size-3.5" aria-hidden /> {msg('Admin access only')}
           </span>
         ) : null
       }
@@ -208,12 +208,12 @@ export default function LoginPage({ adminOnly = false } = {}) {
                 className="mt-2 flex bg-card"
                 onClick={() => chooseRole(switchTo)}
               >
-                Switch to {t(ROLE_COPY[switchTo].tab)} Sign In
+                {msg('Switch to {t} Sign In', { t: t(ROLE_COPY[switchTo].tab) })}
               </Button>
             )}
             {useAdminLink && (
               <Link to="/login?as=admin" className="mt-1 block font-medium underline">
-                Go to Admin Sign In
+                {msg('Go to Admin Sign In')}
               </Link>
             )}
           </Alert>

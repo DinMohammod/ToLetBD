@@ -11,6 +11,7 @@ import { api } from '@/lib/api';
 import { goToCheckout } from '@/lib/ownerPlans';
 import { cn } from '@/lib/utils';
 import { formatDate } from '@/lib/formatters';
+import { msg, translateText } from '@/i18n';
 
 /** Pick a featured add-on for one listing and pay for it. */
 export function FeatureListingDialog({ listing, onClose }) {
@@ -29,18 +30,23 @@ export function FeatureListingDialog({ listing, onClose }) {
     <Dialog
       open={Boolean(listing)}
       onClose={onClose}
-      title="Boost this listing"
+      title={msg('Boost this listing')}
       description={listing?.title}
     >
       {listing && (
         <div className="grid gap-4">
           <p className="text-sm text-muted-foreground">
-            Featured listings appear first in search with a “Featured” badge. This is separate from
-            your owner plan.
+            {msg(
+              'Featured listings appear first in search with a “Featured” badge. This is separate from your owner plan.',
+            )}
             {listing.featuredUntil &&
               ` Already featured until ${formatDate(listing.featuredUntil)}: a new boost starts after that.`}
           </p>
-          <div role="radiogroup" aria-label="Featured plan" className="grid gap-2 sm:grid-cols-3">
+          <div
+            role="radiogroup"
+            aria-label={msg('Featured plan')}
+            className="grid gap-2 sm:grid-cols-3"
+          >
             {FEATURED_PLANS.map((p) => (
               <button
                 key={p.slug}
@@ -55,8 +61,10 @@ export function FeatureListingDialog({ listing, onClose }) {
                     : 'hover:border-primary/40',
                 )}
               >
-                <span className="font-semibold">{p.name}</span>
-                <span className="text-xs text-muted-foreground">{p.durationDays} days</span>
+                <span className="font-semibold">{translateText(p.name)}</span>
+                <span className="text-xs text-muted-foreground">
+                  {msg('{durationDays} days', { durationDays: p.durationDays })}
+                </span>
                 <span className="text-lg font-bold text-primary">৳{p.priceBdt}</span>
               </button>
             ))}
@@ -64,11 +72,11 @@ export function FeatureListingDialog({ listing, onClose }) {
           {error && <Alert variant="destructive">{error}</Alert>}
           <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
             <Button variant="outline" onClick={onClose}>
-              Cancel
+              {msg('Cancel')}
             </Button>
             <Button disabled={buy.isPending} onClick={() => buy.mutate()}>
-              {buy.isPending ? <Spinner /> : <Rocket aria-hidden />} Pay ৳{chosen.priceBdt} and
-              boost
+              {buy.isPending ? <Spinner /> : <Rocket aria-hidden />}{' '}
+              {msg('Pay ৳{priceBdt} and boost', { priceBdt: chosen.priceBdt })}
             </Button>
           </div>
         </div>

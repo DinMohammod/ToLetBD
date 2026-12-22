@@ -4,8 +4,9 @@ import { Alert } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { api } from '@/lib/api';
-import { AVAILABILITY_BADGE, availabilityLabel } from '@/lib/listings';
+import { AVAILABILITY_BADGE, availabilityLabel, statusLabel } from '@/lib/listings';
 import { LoadingState } from '@/components/ui/feedback';
+import { msg } from '@/i18n';
 
 const STATUS_BADGE = {
   draft: 'outline',
@@ -26,21 +27,22 @@ export default function OwnerAnalyticsPage() {
 
   const kpis = s
     ? [
-        ['Published listings', s.publishedListings],
-        ['Total views', s.totalViews],
-        ['Unlocks', s.totalUnlocks],
-        ['Visit requests', s.totalVisits],
-        ['Saved', s.totalSaves],
+        [msg('Published listings'), s.publishedListings],
+        [msg('Total views'), s.totalViews],
+        [msg('Unlocks'), s.totalUnlocks],
+        [msg('Visit requests'), s.totalVisits],
+        [msg('Saved'), s.totalSaves],
       ]
     : [];
 
   return (
     <div className="grid gap-5 sm:gap-6">
       <div>
-        <h1 className="text-xl font-semibold sm:text-2xl">Listing analytics</h1>
+        <h1 className="text-xl font-semibold sm:text-2xl">{msg('Listing analytics')}</h1>
         <p className="mt-1 text-sm text-muted-foreground">
-          Views, unlocks, visit requests and bookmarks across your listings. Your own views are not
-          counted.
+          {msg(
+            'Views, unlocks, visit requests and bookmarks across your listings. Your own views are not counted.',
+          )}
         </p>
       </div>
 
@@ -62,7 +64,7 @@ export default function OwnerAnalyticsPage() {
 
       {!isLoading && !error && items.length === 0 && (
         <p className="rounded-2xl border border-dashed bg-card/60 p-8 text-center text-sm text-muted-foreground">
-          You have not added any listings yet.
+          {msg('You have not added any listings yet.')}
         </p>
       )}
 
@@ -81,9 +83,7 @@ export default function OwnerAnalyticsPage() {
                 >
                   {l.title}
                 </Link>
-                <Badge variant={STATUS_BADGE[l.status] ?? 'outline'}>
-                  {l.status.replace('_', ' ')}
-                </Badge>
+                <Badge variant={STATUS_BADGE[l.status] ?? 'outline'}>{statusLabel(l.status)}</Badge>
               </div>
               <div>
                 <Badge variant={AVAILABILITY_BADGE[l.availability]}>
@@ -92,19 +92,19 @@ export default function OwnerAnalyticsPage() {
               </div>
               <dl className="grid grid-cols-4 gap-2 border-t pt-2 text-center text-xs">
                 <div>
-                  <dt className="text-muted-foreground">Views</dt>
+                  <dt className="text-muted-foreground">{msg('Views')}</dt>
                   <dd className="font-semibold">{l.views}</dd>
                 </div>
                 <div>
-                  <dt className="text-muted-foreground">Unlocks</dt>
+                  <dt className="text-muted-foreground">{msg('Unlocks')}</dt>
                   <dd className="font-semibold">{l.unlocks}</dd>
                 </div>
                 <div>
-                  <dt className="text-muted-foreground">Visits</dt>
+                  <dt className="text-muted-foreground">{msg('Visits')}</dt>
                   <dd className="font-semibold">{l.visits}</dd>
                 </div>
                 <div>
-                  <dt className="text-muted-foreground">Saves</dt>
+                  <dt className="text-muted-foreground">{msg('Saves')}</dt>
                   <dd className="font-semibold">{l.saves}</dd>
                 </div>
               </dl>
@@ -119,13 +119,13 @@ export default function OwnerAnalyticsPage() {
           <table className="w-full text-sm">
             <thead className="bg-muted/50 text-left">
               <tr>
-                <th className="px-4 py-3 font-medium">Listing</th>
-                <th className="px-4 py-3 font-medium">Status</th>
-                <th className="px-4 py-3 font-medium">Availability</th>
-                <th className="px-4 py-3 text-right font-medium">Views</th>
-                <th className="px-4 py-3 text-right font-medium">Unlocks</th>
-                <th className="px-4 py-3 text-right font-medium">Visits</th>
-                <th className="px-4 py-3 text-right font-medium">Saves</th>
+                <th className="px-4 py-3 font-medium">{msg('Listing')}</th>
+                <th className="px-4 py-3 font-medium">{msg('Status')}</th>
+                <th className="px-4 py-3 font-medium">{msg('Availability')}</th>
+                <th className="px-4 py-3 text-right font-medium">{msg('Views')}</th>
+                <th className="px-4 py-3 text-right font-medium">{msg('Unlocks')}</th>
+                <th className="px-4 py-3 text-right font-medium">{msg('Visits')}</th>
+                <th className="px-4 py-3 text-right font-medium">{msg('Saves')}</th>
               </tr>
             </thead>
             <tbody>
@@ -141,7 +141,7 @@ export default function OwnerAnalyticsPage() {
                   </td>
                   <td className="px-4 py-3">
                     <Badge variant={STATUS_BADGE[l.status] ?? 'outline'}>
-                      {l.status.replace('_', ' ')}
+                      {statusLabel(l.status)}
                     </Badge>
                   </td>
                   <td className="px-4 py-3">

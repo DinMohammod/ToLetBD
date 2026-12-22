@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import { useLocation, useMatches } from 'react-router';
-import { getLang, tr } from '@/i18n';
+import { getLang, msg, tr } from '@/i18n';
 
 /**
  * Page <title>, description, canonical URL, robots and Open Graph / Twitter tags.
@@ -13,7 +13,7 @@ const SITE_NAME = 'ToLetBD';
 const DEFAULT_IMAGE = '/og-image.png';
 
 /** "meta.browse" style keys are translated; any other text is used as it is. */
-const text = (value) => (value && value.startsWith('meta.') ? tr(value) : value);
+const text = (value) => (value && value.startsWith('meta.') ? tr(value) : msg(value));
 
 const absolute = (url) => {
   if (!url) return undefined;

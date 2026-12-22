@@ -1,5 +1,6 @@
 import { Navigate, Outlet, useLocation } from 'react-router';
 import { homePathFor, useAuth } from './context';
+import { msg } from '@/i18n';
 
 function FullPageLoader() {
   return (
@@ -7,7 +8,7 @@ function FullPageLoader() {
       className="flex min-h-[50vh] items-center justify-center text-sm text-muted-foreground"
       role="status"
     >
-      Loading...
+      {msg('Loading...')}
     </div>
   );
 }

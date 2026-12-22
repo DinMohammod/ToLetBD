@@ -12,10 +12,14 @@ import { useAuth } from '@/auth/context';
 import { api } from '@/lib/api';
 import { cn } from '@/lib/utils';
 import { formatDate } from '@/lib/formatters';
+import { msg } from '@/i18n';
 
 function Stars({ value, className = 'size-4' }) {
   return (
-    <span className="inline-flex items-center gap-0.5" aria-label={`${value} out of 5 stars`}>
+    <span
+      className="inline-flex items-center gap-0.5"
+      aria-label={msg('{value} out of 5 stars', { value })}
+    >
       {[1, 2, 3, 4, 5].map((n) => (
         <Star
           key={n}
@@ -54,13 +58,13 @@ function ReviewForm({ listingId, onDone }) {
       onSubmit={(e) => {
         e.preventDefault();
         setError('');
-        if (!rating) return setError('Pick a star rating');
+        if (!rating) return setError(msg('Pick a star rating'));
         mutation.mutate();
       }}
     >
       <fieldset className="grid gap-2">
-        <legend className="mb-1 text-sm font-medium">Your rating</legend>
-        <div className="flex gap-1" role="radiogroup" aria-label="Rating">
+        <legend className="mb-1 text-sm font-medium">{msg('Your rating')}</legend>
+        <div className="flex gap-1" role="radiogroup" aria-label={msg('Rating')}>
           {[1, 2, 3, 4, 5].map((n) => (
             <button
               key={n}
@@ -83,21 +87,21 @@ function ReviewForm({ listingId, onDone }) {
         </div>
       </fieldset>
       <div className="grid gap-2">
-        <Label htmlFor="review-comment">Your experience</Label>
+        <Label htmlFor="review-comment">{msg('Your experience')}</Label>
         <Textarea
           id="review-comment"
           rows={3}
           maxLength={1000}
           value={comment}
           onChange={(e) => setComment(e.target.value)}
-          placeholder="e.g. Water supply was steady and the owner fixed things quickly."
+          placeholder={msg('e.g. Water supply was steady and the owner fixed things quickly.')}
         />
         <p className="text-xs text-muted-foreground">
-          Don&apos;t include phone numbers or other contact details.
+          {msg("Don't include phone numbers or other contact details.")}
         </p>
       </div>
       <fieldset className="grid gap-2">
-        <legend className="mb-1 text-sm font-medium">Tags (optional, up to 5)</legend>
+        <legend className="mb-1 text-sm font-medium">{msg('Tags (optional, up to 5)')}</legend>
         <div className="flex flex-wrap gap-2">
           {REVIEW_TAG_KEYS.map((key) => (
             <button
@@ -120,10 +124,10 @@ function ReviewForm({ listingId, onDone }) {
       {error && <Alert variant="destructive">{error}</Alert>}
       <div className="flex justify-end gap-2">
         <Button type="button" variant="outline" onClick={onDone}>
-          Cancel
+          {msg('Cancel')}
         </Button>
         <Button type="submit" disabled={mutation.isPending}>
-          {mutation.isPending && <Spinner />} Post review
+          {mutation.isPending && <Spinner />} {msg('Post review')}
         </Button>
       </div>
     </form>
@@ -147,7 +151,7 @@ export function ReviewsSection({ listingId }) {
       <div className="flex flex-wrap items-center justify-between gap-3 border-b pb-4">
         <div className="grid gap-1">
           <h2 id="reviews-title" className="text-lg font-semibold">
-            Tenant reviews
+            {msg('Tenant reviews')}
           </h2>
           {data?.count > 0 ? (
             <p className="flex items-center gap-2 text-sm">
@@ -158,12 +162,12 @@ export function ReviewsSection({ listingId }) {
               </span>
             </p>
           ) : (
-            <p className="text-sm text-muted-foreground">No reviews yet.</p>
+            <p className="text-sm text-muted-foreground">{msg('No reviews yet.')}</p>
           )}
         </div>
         {data?.viewer?.canReview && !writing && (
           <Button variant="outline" size="sm" onClick={() => setWriting(true)}>
-            <MessageSquareText aria-hidden /> Write a review
+            <MessageSquareText aria-hidden /> {msg('Write a review')}
           </Button>
         )}
       </div>
@@ -171,11 +175,13 @@ export function ReviewsSection({ listingId }) {
       {isLoading && <LoadingState className="justify-start py-2" />}
       {writing && <ReviewForm listingId={listingId} onDone={() => setWriting(false)} />}
       {data?.viewer?.myReviewId && (
-        <p className="text-sm text-muted-foreground">Thanks, your review is posted below.</p>
+        <p className="text-sm text-muted-foreground">
+          {msg('Thanks, your review is posted below.')}
+        </p>
       )}
       {data && !data.viewer && data.count === 0 && (
         <p className="text-sm text-muted-foreground">
-          Renters who unlock or visit this property can leave a review.
+          {msg('Renters who unlock or visit this property can leave a review.')}
         </p>
       )}
 

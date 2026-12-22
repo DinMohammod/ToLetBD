@@ -1,5 +1,5 @@
 import { Label } from '@/components/ui/label';
-import { getLang, tr } from '@/i18n';
+import { getLang, tr, msg } from '@/i18n';
 import { NativeSelect } from '@/components/ui/select';
 import { t } from '@/lib/catalog';
 import { useLocations } from '@/lib/listings';
@@ -21,7 +21,9 @@ function Level({ index, parent, value, onPick, idPrefix }) {
     <div className="grid gap-2">
       <Label htmlFor={id}>
         {tr(LEVELS[index])}
-        {index === 3 && <span className="font-normal text-muted-foreground"> (optional)</span>}
+        {index === 3 && (
+          <span className="font-normal text-muted-foreground"> {msg('(optional)')}</span>
+        )}
       </Label>
       <NativeSelect
         id={id}

@@ -4,6 +4,7 @@ import { ChevronRight } from 'lucide-react';
 import { Alert } from '@/components/ui/alert';
 import { iconFor, t, useCatalog } from '@/lib/catalog';
 import { LoadingState } from '@/components/ui/feedback';
+import { msg } from '@/i18n';
 
 /**
  * All categories with their subcategories as tappable cards. linkTo(subcategory) decides where a card
@@ -21,7 +22,9 @@ export function CatalogGrid({ linkTo }) {
 
   if (isLoading) return <LoadingState />;
   if (error)
-    return <Alert variant="destructive">Could not load categories. Please try again.</Alert>;
+    return (
+      <Alert variant="destructive">{msg('Could not load categories. Please try again.')}</Alert>
+    );
 
   return (
     <div className="grid gap-8 sm:gap-10">

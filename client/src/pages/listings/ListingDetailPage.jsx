@@ -44,7 +44,7 @@ import { NativeSelect } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
 import { api } from '@/lib/api';
 import { useMySubscription } from '@/lib/subscriptions';
-import { useUserDashboard } from '@/lib/categoryPacks';
+import { useUserDashboard, packTypeLabel, packName } from '@/lib/categoryPacks';
 import { useToast } from '@/components/ui/toastContext';
 import { sectionLabel, t } from '@/lib/catalog';
 import { ListingCard, ListingGrid, RentPrice } from '@/components/listings/ListingCard';
@@ -57,7 +57,8 @@ import {
 } from '@/lib/listings';
 import { NotFoundPage } from '@/pages/StatusPages';
 import { LoadingState, Spinner } from '@/components/ui/feedback';
-import { formatDate, formatDayMonth, formatPrice } from '@/lib/formatters';
+import { formatDate, formatDayMonth, formatNumber, formatPrice } from '@/lib/formatters';
+import { msg, pickLabel } from '@/i18n';
 
 function Gallery({ photos }) {
   const [i, setI] = useState(0);
@@ -81,7 +82,7 @@ function Gallery({ photos }) {
         ) : (
           <img
             src={p.url}
-            alt={`Photo ${i + 1} of ${photos.length}`}
+            alt={msg('Photo {value} of {length}', { value: i + 1, length: photos.length })}
             onError={() => markFailed(p.id)}
             className="size-full object-cover"
           />
@@ -92,7 +93,7 @@ function Gallery({ photos }) {
               size="icon"
               variant="secondary"
               className="absolute top-1/2 left-3 -translate-y-1/2 rounded-full bg-card/90 shadow-lift backdrop-blur hover:bg-card"
-              aria-label="Previous photo"
+              aria-label={msg('Previous photo')}
               onClick={() => setI((i - 1 + photos.length) % photos.length)}
             >
               <ChevronLeft />
@@ -101,7 +102,7 @@ function Gallery({ photos }) {
               size="icon"
               variant="secondary"
               className="absolute top-1/2 right-3 -translate-y-1/2 rounded-full bg-card/90 shadow-lift backdrop-blur hover:bg-card"
-              aria-label="Next photo"
+              aria-label={msg('Next photo')}
               onClick={() => setI((i + 1) % photos.length)}
             >
               <ChevronRight />
@@ -119,7 +120,7 @@ function Gallery({ photos }) {
               key={ph.id}
               type="button"
               onClick={() => setI(j)}
-              aria-label={`Show photo ${j + 1}`}
+              aria-label={msg('Show photo {value}', { value: j + 1 })}
               aria-current={j === i}
               className={`h-16 w-24 shrink-0 overflow-hidden rounded-lg border-2 bg-muted transition-[border-color,opacity] duration-150 ${j === i ? 'border-primary' : 'border-transparent opacity-70 hover:opacity-100'}`}
             >
@@ -147,8 +148,9 @@ function detailValue(f, v) {
   if (Array.isArray(v))
     return v.map((x) => t(f.options?.find((o) => o.value === x)?.label) || x).join(', ');
   if (f.type === 'select') return t(f.options?.find((o) => o.value === v)?.label) || v;
-  if (f.type === 'boolean') return v ? 'Yes' : 'No';
-  return f.unit ? `${v} ${f.unit}` : String(v);
+  if (f.type === 'boolean') return v ? msg('Yes') : msg('No');
+  const shown = typeof v === 'number' ? formatNumber(v) : String(v);
+  return f.unit ? `${shown} ${msg(f.unit)}` : shown;
 }
 
 function RelatedListings({ subcategoryKey, excludeId, subcategoryName }) {
@@ -159,10 +161,10 @@ function RelatedListings({ subcategoryKey, excludeId, subcategoryName }) {
     <section className="grid gap-3 border-t pt-6" aria-labelledby="related-title">
       <div className="flex items-center justify-between gap-2">
         <h2 id="related-title" className="text-lg font-semibold">
-          More in {subcategoryName}
+          {msg('More in {subcategoryName}', { subcategoryName })}
         </h2>
         <Button asChild variant="outline" size="sm">
-          <Link to={`/listings?subcategory=${subcategoryKey}`}>View all</Link>
+          <Link to={`/listings?subcategory=${subcategoryKey}`}>{msg('View all')}</Link>
         </Button>
       </div>
       <ListingGrid>
@@ -206,7 +208,7 @@ function VisitRequestCard({ listing }) {
       setOpen(false);
       setNote('');
       setErrMsg('');
-      setSentMsg('Visit request sent to the owner.');
+      setSentMsg(msg('Visit request sent to the owner.'));
       queryClient.invalidateQueries({ queryKey: ['my-visits'] });
     },
     onError: (err) => setErrMsg(err.details?.[0]?.message || err.message),
@@ -216,10 +218,10 @@ function VisitRequestCard({ listing }) {
     <div className="grid gap-3 rounded-2xl border bg-card p-5 shadow-soft">
       <div className="flex items-center justify-between gap-2">
         <h2 className="flex items-center gap-2 font-semibold">
-          <CalendarCheck className="size-4 text-primary" aria-hidden /> Free visit request
+          <CalendarCheck className="size-4 text-primary" aria-hidden /> {msg('Free visit request')}
         </h2>
         {activeVisit && (
-          <Badge variant="visit">{VISIT_STATUS_LABELS[activeVisit.status]?.en}</Badge>
+          <Badge variant="visit">{pickLabel(VISIT_STATUS_LABELS[activeVisit.status])}</Badge>
         )}
       </div>
 
@@ -228,30 +230,32 @@ function VisitRequestCard({ listing }) {
       {activeVisit ? (
         <div className="grid gap-1 text-sm">
           <p>
-            <span className="text-muted-foreground">Date:</span>{' '}
+            <span className="text-muted-foreground">{msg('Date:')}</span>{' '}
             <span className="font-medium">{activeVisit.preferredDate}</span>
           </p>
           <p>
-            <span className="text-muted-foreground">Time:</span>{' '}
+            <span className="text-muted-foreground">{msg('Time:')}</span>{' '}
             <span className="font-medium">
-              {VISIT_TIME_SLOT_LABELS[activeVisit.timeSlot]?.en ?? activeVisit.timeSlot}
+              {pickLabel(VISIT_TIME_SLOT_LABELS[activeVisit.timeSlot]) ?? activeVisit.timeSlot}
             </span>
           </p>
           {activeVisit.ownerResponse && (
-            <p className="text-xs text-muted-foreground">Owner: {activeVisit.ownerResponse}</p>
+            <p className="text-xs text-muted-foreground">
+              {msg('Owner: {ownerResponse}', { ownerResponse: activeVisit.ownerResponse })}
+            </p>
           )}
           <Link to="/account" className="mt-1 text-xs font-medium text-primary hover:underline">
-            Manage in My account
+            {msg('Manage in My account')}
           </Link>
         </div>
       ) : listing.availability === 'rented' ? (
         <p className="text-sm text-muted-foreground">
-          Visits are unavailable while this property is rented.
+          {msg('Visits are unavailable while this property is rented.')}
         </p>
       ) : !open ? (
         <>
           <p className="text-xs text-muted-foreground">
-            Request a viewing slot for free without sharing phone numbers.
+            {msg('Request a viewing slot for free without sharing phone numbers.')}
           </p>
           <Button
             type="button"
@@ -264,7 +268,7 @@ function VisitRequestCard({ listing }) {
               setOpen(true);
             }}
           >
-            Request a free visit
+            {msg('Request a free visit')}
           </Button>
         </>
       ) : (
@@ -278,7 +282,7 @@ function VisitRequestCard({ listing }) {
         >
           {errMsg && <Alert variant="destructive">{errMsg}</Alert>}
           <div className="grid gap-1.5">
-            <Label htmlFor="visit-date">Preferred date</Label>
+            <Label htmlFor="visit-date">{msg('Preferred date')}</Label>
             <Input
               id="visit-date"
               type="date"
@@ -289,7 +293,7 @@ function VisitRequestCard({ listing }) {
             />
           </div>
           <div className="grid gap-1.5">
-            <Label htmlFor="visit-slot">Time slot</Label>
+            <Label htmlFor="visit-slot">{msg('Time slot')}</Label>
             <NativeSelect
               id="visit-slot"
               value={timeSlot}
@@ -297,28 +301,28 @@ function VisitRequestCard({ listing }) {
             >
               {VISIT_TIME_SLOT_VALUES.map((s) => (
                 <option key={s} value={s}>
-                  {VISIT_TIME_SLOT_LABELS[s].en}
+                  {pickLabel(VISIT_TIME_SLOT_LABELS[s])}
                 </option>
               ))}
             </NativeSelect>
           </div>
           <div className="grid gap-1.5">
-            <Label htmlFor="visit-note">Note (optional)</Label>
+            <Label htmlFor="visit-note">{msg('Note (optional)')}</Label>
             <Textarea
               id="visit-note"
               rows={2}
               maxLength={300}
-              placeholder="Do not include phone numbers or links"
+              placeholder={msg('Do not include phone numbers or links')}
               value={note}
               onChange={(e) => setNote(e.target.value)}
             />
           </div>
           <div className="flex gap-2">
             <Button type="submit" size="sm" disabled={submit.isPending}>
-              {submit.isPending ? 'Sending...' : 'Send request'}
+              {submit.isPending ? msg('Sending...') : msg('Send request')}
             </Button>
             <Button type="button" size="sm" variant="ghost" onClick={() => setOpen(false)}>
-              Cancel
+              {msg('Cancel')}
             </Button>
           </div>
         </form>
@@ -346,7 +350,7 @@ function ReportListingCard({ listing }) {
       setOpen(false);
       setDetails('');
       setErrMsg('');
-      setSentMsg('Report submitted. Our team will review this listing.');
+      setSentMsg(msg('Report submitted. Our team will review this listing.'));
     },
     onError: (err) => setErrMsg(err.details?.[0]?.message || err.message),
   });
@@ -355,7 +359,7 @@ function ReportListingCard({ listing }) {
     <div className="grid gap-3 rounded-2xl border bg-card p-5 shadow-soft">
       <div className="flex items-center justify-between gap-2">
         <h2 className="flex items-center gap-2 text-sm font-semibold">
-          <Flag className="size-4 text-muted-foreground" aria-hidden /> Report a problem
+          <Flag className="size-4 text-muted-foreground" aria-hidden /> {msg('Report a problem')}
         </h2>
       </div>
       {sentMsg && <Alert variant="success">{sentMsg}</Alert>}
@@ -375,7 +379,7 @@ function ReportListingCard({ listing }) {
             setOpen(true);
           }}
         >
-          Report misleading info, wrong contact or suspected fraud
+          {msg('Report misleading info, wrong contact or suspected fraud')}
         </Button>
       ) : (
         <form
@@ -388,7 +392,7 @@ function ReportListingCard({ listing }) {
         >
           {errMsg && <Alert variant="destructive">{errMsg}</Alert>}
           <div className="grid gap-1.5">
-            <Label htmlFor="report-reason">Reason</Label>
+            <Label htmlFor="report-reason">{msg('Reason')}</Label>
             <NativeSelect
               id="report-reason"
               value={reason}
@@ -396,18 +400,18 @@ function ReportListingCard({ listing }) {
             >
               {COMPLAINT_REASON_VALUES.map((r) => (
                 <option key={r} value={r}>
-                  {COMPLAINT_REASON_LABELS[r]}
+                  {msg(COMPLAINT_REASON_LABELS[r])}
                 </option>
               ))}
             </NativeSelect>
           </div>
           <div className="grid gap-1.5">
-            <Label htmlFor="report-details">Details</Label>
+            <Label htmlFor="report-details">{msg('Details')}</Label>
             <Textarea
               id="report-details"
               rows={3}
               maxLength={1000}
-              placeholder="Describe what went wrong (at least 10 characters)"
+              placeholder={msg('Describe what went wrong (at least 10 characters)')}
               value={details}
               onChange={(e) => setDetails(e.target.value)}
               required
@@ -419,10 +423,10 @@ function ReportListingCard({ listing }) {
               size="sm"
               disabled={submit.isPending || details.trim().length < 10}
             >
-              {submit.isPending ? 'Submitting...' : 'Submit report'}
+              {submit.isPending ? msg('Submitting...') : msg('Submit report')}
             </Button>
             <Button type="button" size="sm" variant="ghost" onClick={() => setOpen(false)}>
-              Cancel
+              {msg('Cancel')}
             </Button>
           </div>
         </form>
@@ -480,11 +484,19 @@ export default function ListingDetailPage() {
         queryClient.invalidateQueries({ queryKey: ['my-subscription'] });
         queryClient.invalidateQueries({ queryKey: ['user-dashboard'] });
         if (res.source === 'pack' && res.pack) {
-          toast(`Unlocked free with your ${res.pack.name}. ${res.pack.remainingUnlocks} left.`);
+          toast(
+            msg('Unlocked free with your {name}. {remainingUnlocks} left.', {
+              name: packName(res.pack),
+              remainingUnlocks: res.pack.remainingUnlocks,
+            }),
+          );
         }
         if (res.source === 'credit' && res.chargedBdt) {
           toast(
-            `Unlocked with ${formatPrice(res.chargedBdt)} credit. ৳${res.remainingCredit} left.`,
+            msg('Unlocked with {price} credit. ৳{remainingCredit} left.', {
+              price: formatPrice(res.chargedBdt),
+              remainingCredit: res.remainingCredit,
+            }),
           );
         }
         return;
@@ -532,7 +544,7 @@ export default function ListingDetailPage() {
 
   if (isLoading) return <LoadingState />;
   if (error?.status === 404) return <NotFoundPage />;
-  if (error) return <Alert variant="destructive">Could not load this listing.</Alert>;
+  if (error) return <Alert variant="destructive">{msg('Could not load this listing.')}</Alert>;
 
   const price = l.unlockPrice?.amountBdt ?? 0;
   // Category packs: only a pack for THIS listing's property type can cover it.
@@ -558,11 +570,11 @@ export default function ListingDetailPage() {
   return (
     <div className="grid grid-cols-1 gap-5 sm:gap-6">
       <nav
-        aria-label="Breadcrumb"
+        aria-label={msg('Breadcrumb')}
         className="flex flex-wrap items-center gap-1 text-sm text-muted-foreground"
       >
         <Link to="/categories" className="transition-colors hover:text-primary">
-          Categories
+          {msg('Categories')}
         </Link>
         <ChevronRight className="size-3" aria-hidden />
         <Link
@@ -592,7 +604,7 @@ export default function ListingDetailPage() {
                 onClick={onToggleBookmark}
               >
                 <Bookmark className={l.bookmarked ? 'fill-current' : ''} aria-hidden />
-                {l.bookmarked ? 'Saved' : 'Save'}
+                {l.bookmarked ? msg('Saved') : msg('Save')}
               </Button>
             </div>
             <h1 className="text-2xl leading-tight font-bold sm:text-3xl">{l.title}</h1>
@@ -606,27 +618,29 @@ export default function ListingDetailPage() {
             <p className="text-xs text-muted-foreground">{tierHelp(l.verificationTier)}</p>
             {l.lastConfirmedAt && l.availability === 'available' && (
               <p className="flex items-center gap-1.5 text-sm text-success">
-                <CheckCircle2 className="size-4" aria-hidden /> Owner confirmed it is still
-                available on {formatDayMonth(l.lastConfirmedAt)}
+                <CheckCircle2 className="size-4" aria-hidden />{' '}
+                {msg('Owner confirmed it is still available on {dayMonth}', {
+                  dayMonth: formatDayMonth(l.lastConfirmedAt),
+                })}
               </p>
             )}
             {l.availableFrom && (
               <p className="flex items-center gap-1.5 text-sm text-muted-foreground">
-                <CalendarDays className="size-4" aria-hidden /> Available from{' '}
-                {formatDate(l.availableFrom)}
+                <CalendarDays className="size-4" aria-hidden />{' '}
+                {msg('Available from {date}', { date: formatDate(l.availableFrom) })}
               </p>
             )}
           </div>
 
           <div className="grid gap-6 rounded-2xl border bg-card p-5 shadow-soft sm:p-6">
             <div className="flex items-center justify-between gap-2 border-b pb-4">
-              <h2 className="text-lg font-semibold">Property information</h2>
+              <h2 className="text-lg font-semibold">{msg('Property information')}</h2>
               <Badge variant="free">
-                <Unlock aria-hidden /> Free to view
+                <Unlock aria-hidden /> {msg('Free to view')}
               </Badge>
             </div>
             <section className="grid gap-2">
-              <h3 className="font-semibold">About this place</h3>
+              <h3 className="font-semibold">{msg('About this place')}</h3>
               <p className="text-sm leading-relaxed whitespace-pre-line text-foreground/90 sm:text-base">
                 {l.description}
               </p>
@@ -654,7 +668,7 @@ export default function ListingDetailPage() {
 
         <div className="grid min-w-0 grid-cols-1 gap-4 lg:sticky lg:top-24">
           <aside
-            aria-label="Contact details"
+            aria-label={msg('Contact details')}
             className={
               l.unlocked && l.private
                 ? 'grid gap-4 rounded-2xl border border-success/30 bg-card p-5 shadow-lift'
@@ -663,23 +677,24 @@ export default function ListingDetailPage() {
           >
             {paymentStatus === 'success' && (
               <Alert variant="success">
-                Payment confirmed! Contact details are unlocked below.
+                {msg('Payment confirmed! Contact details are unlocked below.')}
               </Alert>
             )}
             {paymentStatus === 'failed' && (
-              <Alert variant="destructive">Payment failed. No charge was completed.</Alert>
+              <Alert variant="destructive">{msg('Payment failed. No charge was completed.')}</Alert>
             )}
             {paymentStatus === 'cancelled' && (
-              <Alert>Payment was cancelled. You can unlock whenever you are ready.</Alert>
+              <Alert>{msg('Payment was cancelled. You can unlock whenever you are ready.')}</Alert>
             )}
 
             {l.unlocked && l.private ? (
               <>
                 <div className="flex items-center justify-between gap-2">
                   <h2 className="flex items-center gap-2 font-semibold">
-                    <Unlock className="size-4 text-primary" aria-hidden /> Contact &amp; location
+                    <Unlock className="size-4 text-primary" aria-hidden />{' '}
+                    {msg('Contact & location')}
                   </h2>
-                  <Badge variant="free">Already Unlocked</Badge>
+                  <Badge variant="free">{msg('Already Unlocked')}</Badge>
                 </div>
                 <ul className="grid gap-2 text-sm">
                   {l.private.phones.map((p, idx) => (
@@ -706,10 +721,12 @@ export default function ListingDetailPage() {
                 {l.private.ownerContact &&
                   (l.private.ownerContact.contactPhone || l.private.ownerContact.whatsappPhone) && (
                     <div className="grid gap-2 border-t pt-3 text-sm">
-                      <span className="text-xs text-muted-foreground">Owner contact</span>
+                      <span className="text-xs text-muted-foreground">{msg('Owner contact')}</span>
                       {l.private.ownerContact.contactPhone && (
                         <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-secondary/60 px-3 py-2">
-                          <span className="text-xs text-muted-foreground">Normal Phone</span>
+                          <span className="text-xs text-muted-foreground">
+                            {msg('Normal Phone')}
+                          </span>
                           <a
                             href={`tel:${l.private.ownerContact.contactPhone}`}
                             className="flex items-center gap-1.5 font-mono font-semibold text-primary hover:underline"
@@ -736,23 +753,23 @@ export default function ListingDetailPage() {
                     </div>
                   )}
                 <div className="grid gap-1 border-t pt-3 text-sm">
-                  <span className="text-xs text-muted-foreground">Exact address</span>
+                  <span className="text-xs text-muted-foreground">{msg('Exact address')}</span>
                   <p className="font-medium">{l.private.address}</p>
                 </div>
                 {l.private.hasNameplate && (
                   <div className="grid gap-2 border-t pt-3 text-sm">
                     <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
-                      <IdCard className="size-3.5" aria-hidden /> House nameplate
+                      <IdCard className="size-3.5" aria-hidden /> {msg('House nameplate')}
                     </span>
                     <NameplatePhoto listingId={l.id} />
                     <p className="text-xs text-muted-foreground">
-                      Check that this nameplate matches the building when you visit.
+                      {msg('Check that this nameplate matches the building when you visit.')}
                     </p>
                   </div>
                 )}
                 {l.postedBy && (
                   <p className="flex flex-wrap items-center gap-2 border-t pt-3 text-sm">
-                    <span className="text-xs text-muted-foreground">Posted by</span>
+                    <span className="text-xs text-muted-foreground">{msg('Posted by')}</span>
                     <PosterBadge postedBy={l.postedBy} />
                   </p>
                 )}
@@ -763,7 +780,7 @@ export default function ListingDetailPage() {
                 />
                 <Button asChild variant="outline">
                   <a href={l.private.googleMapsUrl} target="_blank" rel="noreferrer">
-                    <ExternalLink className="size-4" aria-hidden /> Open in Google Maps
+                    <ExternalLink className="size-4" aria-hidden /> {msg('Open in Google Maps')}
                   </a>
                 </Button>
               </>
@@ -774,28 +791,32 @@ export default function ListingDetailPage() {
                     <Lock className="size-5" aria-hidden />
                   </span>
                   <div>
-                    <h2 className="leading-tight font-semibold">Contact and exact location</h2>
-                    <p className="text-xs text-muted-foreground">Locked until you unlock</p>
+                    <h2 className="leading-tight font-semibold">
+                      {msg('Contact and exact location')}
+                    </h2>
+                    <p className="text-xs text-muted-foreground">
+                      {msg('Locked until you unlock')}
+                    </p>
                   </div>
                 </div>
-                <p className="text-sm font-medium">Unlocking shows you:</p>
+                <p className="text-sm font-medium">{msg('Unlocking shows you:')}</p>
                 <ul className="grid gap-2.5 text-sm">
                   <li className="flex items-center gap-2">
-                    <Phone className="size-4 text-muted-foreground" aria-hidden /> Owner&apos;s 2
-                    phone numbers
+                    <Phone className="size-4 text-muted-foreground" aria-hidden />{' '}
+                    {msg("Owner's 2 phone numbers")}
                   </li>
                   <li className="flex items-center gap-2">
-                    <MessageCircle className="size-4 text-muted-foreground" aria-hidden /> WhatsApp
-                    number
+                    <MessageCircle className="size-4 text-muted-foreground" aria-hidden />{' '}
+                    {msg('WhatsApp number')}
                   </li>
                   <li className="flex items-center gap-2">
-                    <MapPin className="size-4 text-muted-foreground" aria-hidden /> Exact address
-                    and map pin
+                    <MapPin className="size-4 text-muted-foreground" aria-hidden />{' '}
+                    {msg('Exact address and map pin')}
                   </li>
                   {l.locked?.nameplate && (
                     <li className="flex items-center gap-2">
-                      <IdCard className="size-4 text-muted-foreground" aria-hidden /> House
-                      nameplate photo
+                      <IdCard className="size-4 text-muted-foreground" aria-hidden />{' '}
+                      {msg('House nameplate photo')}
                     </li>
                   )}
                 </ul>
@@ -804,13 +825,13 @@ export default function ListingDetailPage() {
                     <span className="text-3xl font-bold tracking-tight">
                       {formatPrice(l.unlockPrice.amountBdt)}
                     </span>
-                    <span className="text-sm text-muted-foreground">one-time fee</span>
+                    <span className="text-sm text-muted-foreground">{msg('one-time fee')}</span>
                   </p>
                 )}
                 {unlockError && <Alert variant="destructive">{unlockError}</Alert>}
                 {l.availability === 'rented' && (
                   <Alert variant="warning">
-                    The owner has marked this property as rented, so it can&apos;t be unlocked.
+                    {msg("The owner has marked this property as rented, so it can't be unlocked.")}
                   </Alert>
                 )}
                 <Button
@@ -821,61 +842,76 @@ export default function ListingDetailPage() {
                 >
                   {unlockMutation.isPending ? <Spinner /> : <Unlock aria-hidden />}
                   {unlockMutation.isPending
-                    ? 'Unlocking...'
+                    ? msg('Unlocking...')
                     : canUsePack
-                      ? `Unlock Free (${packLeft} left in ${typeName} plan)`
+                      ? msg('Unlock Free ({packLeft} left in {typeName} plan)', {
+                          packLeft,
+                          typeName,
+                        })
                       : canUseCredit
-                        ? `Unlock with Credit (${formatPrice(price)})`
+                        ? msg('Unlock with Credit ({price})', { price: formatPrice(price) })
                         : l.unlockPrice
-                          ? `Unlock Contact — ${formatPrice(price)}`
-                          : 'Unlock contact details'}
+                          ? msg('Unlock Contact — {price}', { price: formatPrice(price) })
+                          : msg('Unlock contact details')}
                 </Button>
                 {isAuthenticated && !isAdmin && !ownerAccount && price > 0 && (
                   <p className="text-center text-xs text-muted-foreground">
                     {canUsePack ? (
-                      <>No charge: uses 1 unlock from your {typeName} pack.</>
+                      <>
+                        {msg('No charge: uses 1 unlock from your {typeName} pack.', { typeName })}
+                      </>
                     ) : hadPackHere ? (
                       <>
-                        0 unlocks left in your {typeName} plan, so this is a one-time payment.{' '}
+                        {msg(
+                          '0 unlocks left in your {typeName} plan, so this is a one-time payment.',
+                          { typeName },
+                        )}
                         <Link
                           to="/subscriptions"
                           className="font-medium text-primary hover:underline"
                         >
-                          Buy another pack
+                          {msg('Buy another pack')}
                         </Link>
                       </>
                     ) : otherPack && !canUseCredit ? (
                       <>
-                        Your {otherPack.categoryLabel} plan doesn’t cover {typeName} listings.{' '}
+                        {msg('Your {categoryLabel} plan doesn’t cover {typeName} listings.', {
+                          categoryLabel: packTypeLabel(otherPack),
+                          typeName,
+                        })}
                         <Link
                           to="/subscriptions"
                           className="font-medium text-primary hover:underline"
                         >
-                          See {typeName} packs
+                          {msg('See {typeName} packs', { typeName })}
                         </Link>
                       </>
                     ) : credit === null ? (
                       <>
-                        Looking at several?{' '}
+                        {msg('Looking at several?')}
                         <Link
                           to="/subscriptions"
                           className="font-medium text-primary hover:underline"
                         >
-                          Save with a {typeName} pack
+                          {msg('Save with a {typeName} pack', { typeName })}
                         </Link>
                       </>
                     ) : canUseCredit ? (
                       <>
-                        Your credit: <strong>৳{credit}</strong>, ৳{credit - price} left after this
+                        {msg('Your credit:')} <strong>৳{credit}</strong>
+                        {msg(', ৳{value} left after this', { value: credit - price })}
                       </>
                     ) : (
                       <>
-                        Your credit (৳{credit}) isn’t enough, so this is a one-time payment.{' '}
+                        {msg(
+                          'Your credit (৳{credit}) isn’t enough, so this is a one-time payment.',
+                          { credit },
+                        )}
                         <Link
                           to="/subscriptions"
                           className="font-medium text-primary hover:underline"
                         >
-                          See packs
+                          {msg('See packs')}
                         </Link>
                       </>
                     )}
@@ -884,17 +920,17 @@ export default function ListingDetailPage() {
                 <ul className="grid gap-1.5 text-xs text-muted-foreground">
                   <li className="flex items-start gap-2">
                     <CheckCircle2 className="mt-0.5 size-3.5 shrink-0 text-success" aria-hidden />
-                    One payment unlocks this property for good.
+                    {msg('One payment unlocks this property for good.')}
                   </li>
                   <li className="flex items-start gap-2">
                     <CheckCircle2 className="mt-0.5 size-3.5 shrink-0 text-success" aria-hidden />
                     {l.postedBy === 'agent'
-                      ? 'Posted by an agent or caretaker for the owner.'
-                      : 'You deal directly with the owner. No broker.'}
+                      ? msg('Posted by an agent or caretaker for the owner.')
+                      : msg('You deal directly with the owner. No broker.')}
                   </li>
                   <li className="flex items-start gap-2">
                     <CheckCircle2 className="mt-0.5 size-3.5 shrink-0 text-success" aria-hidden />
-                    Never pay the owner before visiting.
+                    {msg('Never pay the owner before visiting.')}
                   </li>
                 </ul>
               </>
@@ -912,7 +948,7 @@ export default function ListingDetailPage() {
         pending={unlockMutation.isPending}
         priceLabel={
           canUsePack
-            ? `free, ${typeName} pack`
+            ? msg('free, {typeName} pack', { typeName })
             : canUseCredit
               ? `${formatPrice(price)} credit`
               : l.unlockPrice

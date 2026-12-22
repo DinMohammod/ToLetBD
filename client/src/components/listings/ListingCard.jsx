@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Link } from 'react-router';
 import { Bath, BedDouble, Camera, ImageOff, MapPin, Ruler, Sparkles } from 'lucide-react';
 import { PosterBadge, TierBadge, VerifiedPill } from '@/components/trust/TrustBadges';
-import { useI18n } from '@/i18n';
+import { useI18n, msg } from '@/i18n';
 import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/feedback';
 import { priceUnitLabel, t } from '@/lib/catalog';
@@ -46,7 +46,7 @@ function CardSpecs({ specs }) {
     specs.sizeSqft !== undefined && {
       icon: Ruler,
       text: `${formatNumber(specs.sizeSqft)} ${tx('card.sqft')}`,
-      label: `${formatNumber(specs.sizeSqft)} square feet`,
+      label: msg('{number} square feet', { number: formatNumber(specs.sizeSqft) }),
     },
   ].filter(Boolean);
   if (!items.length) return null;

@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/button';
 import { LoadingState } from '@/components/ui/feedback';
 import { api } from '@/lib/api';
 import { iconFor, priceUnitLabel, t, useSubcategoryForm } from '@/lib/catalog';
+import { msg } from '@/i18n';
 
 /** Step 0: pick the property type. The draft is created only when the owner presses Start. */
 export default function NewListingPage() {
@@ -36,8 +37,10 @@ export default function NewListingPage() {
     return (
       <div className="grid gap-6">
         <div>
-          <h1 className="text-xl font-semibold sm:text-2xl">What are you listing?</h1>
-          <p className="mt-1 text-sm text-muted-foreground">Pick the type that fits best.</p>
+          <h1 className="text-xl font-semibold sm:text-2xl">{msg('What are you listing?')}</h1>
+          <p className="mt-1 text-sm text-muted-foreground">
+            {msg('Pick the type that fits best.')}
+          </p>
         </div>
         <OwnerEligibilityBanner eligibility={eligibility} />
         {!blocked && <CatalogGrid linkTo={(sub) => `/owner/listings/new?type=${sub.key}`} />}
@@ -52,7 +55,7 @@ export default function NewListingPage() {
         to="/owner/listings/new"
         className="flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground"
       >
-        <ArrowLeft className="size-4" aria-hidden /> Pick another type
+        <ArrowLeft className="size-4" aria-hidden /> {msg('Pick another type')}
       </Link>
       <OwnerEligibilityBanner eligibility={eligibility} />
       {data && (
@@ -63,26 +66,26 @@ export default function NewListingPage() {
             </span>
             <div>
               <h1 className="text-lg font-semibold sm:text-xl">
-                New {t(data.subcategory.name)} listing
+                {msg('New {t} listing', { t: t(data.subcategory.name) })}
               </h1>
               <p className="text-sm text-muted-foreground">
-                Rent {data.subcategory.priceUnits.map(priceUnitLabel).join(' or ')}
+                {msg('Rent')} {data.subcategory.priceUnits.map(priceUnitLabel).join(' or ')}
               </p>
             </div>
           </div>
           <ol className="grid list-decimal gap-1 pl-5 text-sm text-muted-foreground">
-            <li>Title, rent and area</li>
-            <li>Property details</li>
-            <li>Photos (at least one)</li>
-            <li>Two contact numbers, exact address and map pin. These stay locked.</li>
-            <li>Send for review</li>
+            <li>{msg('Title, rent and area')}</li>
+            <li>{msg('Property details')}</li>
+            <li>{msg('Photos (at least one)')}</li>
+            <li>{msg('Two contact numbers, exact address and map pin. These stay locked.')}</li>
+            <li>{msg('Send for review')}</li>
           </ol>
           <p className="text-sm text-muted-foreground">
-            Your work is saved as a draft at each step.
+            {msg('Your work is saved as a draft at each step.')}
           </p>
           {error && <Alert variant="destructive">{error}</Alert>}
           <Button onClick={() => create.mutate()} disabled={blocked || create.isPending}>
-            {create.isPending ? 'Starting...' : 'Start'}
+            {create.isPending ? msg('Starting...') : msg('Start')}
           </Button>
         </div>
       )}

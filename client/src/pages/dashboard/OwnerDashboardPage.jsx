@@ -38,12 +38,13 @@ import {
   placeName,
   statusLabel,
 } from '@/lib/listings';
+import { msg } from '@/i18n';
 
 // Quick answers to the 2-hour "still available?" check. Under discussion stays as a quieter third option.
 const CHECKIN_ACTIONS = [
-  { value: 'available', label: 'Still available', variant: 'default' },
-  { value: 'rented', label: 'Already rented', variant: 'outline' },
-  { value: 'under_discussion', label: 'Under discussion', variant: 'ghost' },
+  { value: 'available', label: msg('Still available'), variant: 'default' },
+  { value: 'rented', label: msg('Already rented'), variant: 'outline' },
+  { value: 'under_discussion', label: msg('Under discussion'), variant: 'ghost' },
 ];
 
 function AvailabilityCheckins() {
@@ -77,13 +78,14 @@ function AvailabilityCheckins() {
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 id="availability-checkins" className="flex items-center gap-2 font-semibold">
-          <Bell className="size-4" aria-hidden /> Availability check-ins
+          <Bell className="size-4" aria-hidden /> {msg('Availability check-ins')}
         </h2>
-        <Badge variant="locked">{pending.length} pending</Badge>
+        <Badge variant="locked">{msg('{length} pending', { length: pending.length })}</Badge>
       </div>
       <p className="text-xs text-muted-foreground">
-        Renters unlocked these listings 2 hours ago. Is each one still available? "Already rented"
-        takes the listing out of search right away.
+        {msg(
+          'Renters unlocked these listings 2 hours ago. Is each one still available? "Already rented" takes the listing out of search right away.',
+        )}
       </p>
       <ul className="grid gap-3">
         {pending.map((n) => (
@@ -91,7 +93,7 @@ function AvailabilityCheckins() {
             <div className="flex flex-wrap items-start justify-between gap-2">
               <div className="min-w-0">
                 <p className="mb-0.5 text-xs font-medium text-muted-foreground">
-                  Is this still available?
+                  {msg('Is this still available?')}
                 </p>
                 {n.listing ? (
                   <Link
@@ -101,13 +103,13 @@ function AvailabilityCheckins() {
                     {n.listing.title}
                   </Link>
                 ) : (
-                  <span className="font-medium">Listing</span>
+                  <span className="font-medium">{msg('Listing')}</span>
                 )}
                 {n.listing?.location?.length > 0 && (
                   <p className="text-xs text-muted-foreground">{placeName(n.listing.location)}</p>
                 )}
               </div>
-              {n.isReminder && <Badge variant="locked">Reminder</Badge>}
+              {n.isReminder && <Badge variant="locked">{msg('Reminder')}</Badge>}
             </div>
             <div className="flex flex-wrap gap-2">
               {CHECKIN_ACTIONS.map((a) => (
@@ -127,7 +129,7 @@ function AvailabilityCheckins() {
                 disabled={answer.isPending || dismiss.isPending}
                 onClick={() => dismiss.mutate(n.id)}
               >
-                Dismiss
+                {msg('Dismiss')}
               </Button>
             </div>
           </li>
@@ -138,9 +140,9 @@ function AvailabilityCheckins() {
 }
 
 const STATUS_FEEDBACK = {
-  available: 'now visible in public search.',
-  under_discussion: 'marked Under Discussion (still visible to renters).',
-  rented: 'hidden from public search.',
+  available: msg('now visible in public search.'),
+  under_discussion: msg('marked Under Discussion (still visible to renters).'),
+  rented: msg('hidden from public search.'),
 };
 
 function MyPropertiesSection() {
@@ -175,7 +177,11 @@ function MyPropertiesSection() {
       queryClient.invalidateQueries({ queryKey: ['listings'] });
       showNotice({
         ok: true,
-        text: `Updated "${title}" to ${availabilityLabel(availability)} — ${STATUS_FEEDBACK[availability] ?? ''}`,
+        text: msg('Updated "{title}" to {availabilityLabel} — {value}', {
+          title,
+          availabilityLabel: availabilityLabel(availability),
+          value: STATUS_FEEDBACK[availability] ?? '',
+        }),
       });
     },
     onError: (err) => showNotice({ ok: false, text: err.message }),
@@ -185,10 +191,10 @@ function MyPropertiesSection() {
     <section aria-labelledby="owner-properties" className="grid gap-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 id="owner-properties" className="text-lg font-semibold">
-          My properties
+          {msg('My properties')}
         </h2>
         <Link to="/owner/listings" className="text-sm font-medium text-primary hover:underline">
-          Manage all
+          {msg('Manage all')}
         </Link>
       </div>
       {notice && (
@@ -199,10 +205,10 @@ function MyPropertiesSection() {
       {isLoading && <LoadingState className="justify-start py-4" />}
       {!isLoading && items.length === 0 && (
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-dashed bg-card/60 p-5 text-sm text-muted-foreground">
-          <span>You have not added any properties yet.</span>
+          <span>{msg('You have not added any properties yet.')}</span>
           <Button asChild size="sm">
             <Link to="/owner/listings/new">
-              <Plus aria-hidden /> Add a listing
+              <Plus aria-hidden /> {msg('Add a listing')}
             </Link>
           </Button>
         </div>
@@ -219,7 +225,7 @@ function MyPropertiesSection() {
                   to={`/owner/listings/${l.id}/edit`}
                   className="font-semibold text-primary hover:underline"
                 >
-                  {l.title || 'Untitled listing'}
+                  {l.title || msg('Untitled listing')}
                 </Link>
                 <p className="text-xs text-muted-foreground">
                   {formatRent(l.rent)}
@@ -237,7 +243,7 @@ function MyPropertiesSection() {
               {l.status === 'published' ? (
                 <div className="flex shrink-0 items-center gap-2">
                   <label htmlFor={`dash-av-${l.id}`} className="sr-only">
-                    Availability for {l.title || 'listing'}
+                    {msg('Availability for')} {l.title || 'listing'}
                   </label>
                   <NativeSelect
                     id={`dash-av-${l.id}`}
@@ -247,7 +253,7 @@ function MyPropertiesSection() {
                     onChange={(e) =>
                       updateAvailability.mutate({
                         id: l.id,
-                        title: l.title || 'Untitled listing',
+                        title: l.title || msg('Untitled listing'),
                         availability: e.target.value,
                       })
                     }
@@ -262,7 +268,9 @@ function MyPropertiesSection() {
               ) : (
                 <Button asChild size="sm" variant="outline">
                   <Link to={`/owner/listings/${l.id}/edit`}>
-                    {l.status === 'draft' || l.status === 'rejected' ? 'Continue' : 'Edit'}
+                    {l.status === 'draft' || l.status === 'rejected'
+                      ? msg('Continue')
+                      : msg('Edit')}
                   </Link>
                 </Button>
               )}
@@ -287,39 +295,39 @@ export default function OwnerDashboardPage() {
   return (
     <div className="grid gap-6 sm:gap-8">
       <PageHeader
-        title="Owner dashboard"
-        description="Manage your listings, visit requests and verification in one place."
+        title={msg('Owner dashboard')}
+        description={msg('Manage your listings, visit requests and verification in one place.')}
         actions={
           <Button asChild>
             <Link to="/owner/listings/new">
-              <Plus aria-hidden /> Add a listing
+              <Plus aria-hidden /> {msg('Add a listing')}
             </Link>
           </Button>
         }
       />
       <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
         <StatCard
-          label="Published"
+          label={msg('Published')}
           icon={Home}
           value={stat(s?.publishedListings)}
           loading={isLoading}
         />
         <StatCard
-          label="Views"
+          label={msg('Views')}
           icon={Eye}
           tone="info"
           value={stat(s?.totalViews)}
           loading={isLoading}
         />
         <StatCard
-          label="Unlocks"
+          label={msg('Unlocks')}
           icon={Unlock}
           tone="success"
           value={stat(s?.totalUnlocks)}
           loading={isLoading}
         />
         <StatCard
-          label="Saved"
+          label={msg('Saved')}
           icon={Bookmark}
           tone="warning"
           value={stat(s?.totalSaves)}
@@ -328,31 +336,31 @@ export default function OwnerDashboardPage() {
       </div>
       <section aria-labelledby="my-listing-counts" className="grid gap-3">
         <h2 id="my-listing-counts" className="text-sm font-semibold text-muted-foreground">
-          Your listings (only you and our admins see these numbers)
+          {msg('Your listings (only you and our admins see these numbers)')}
         </h2>
         <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
           <StatCard
-            label="Total"
+            label={msg('Total')}
             icon={Layers}
             value={stat(s?.totalListings)}
             loading={isLoading}
           />
           <StatCard
-            label="Active (live)"
+            label={msg('Active (live)')}
             icon={CheckCircle2}
             tone="success"
             value={stat(s?.publishedListings)}
             loading={isLoading}
           />
           <StatCard
-            label="Waiting for review"
+            label={msg('Waiting for review')}
             icon={Clock}
             tone="warning"
             value={stat(s?.pendingReviewListings)}
             loading={isLoading}
           />
           <StatCard
-            label="Draft / needs changes"
+            label={msg('Draft / needs changes')}
             icon={FilePen}
             tone="muted"
             value={s ? stat((s.draftListings ?? 0) + (s.rejectedListings ?? 0)) : undefined}
@@ -366,30 +374,34 @@ export default function OwnerDashboardPage() {
       <MyPropertiesSection />
       <section aria-labelledby="owner-tools" className="grid gap-3">
         <h2 id="owner-tools" className="text-lg font-semibold">
-          Your tools
+          {msg('Your tools')}
         </h2>
         <div className="grid gap-3 sm:gap-4 lg:grid-cols-2">
-          <ActionTile to="/owner/listings" icon={Home} title="My listings" featured>
-            Add a property, follow its review and mark it rented.
+          <ActionTile to="/owner/listings" icon={Home} title={msg('My listings')} featured>
+            {msg('Add a property, follow its review and mark it rented.')}
           </ActionTile>
-          <ActionTile to="/owner/visits" icon={CalendarCheck} title="Visit requests">
-            Approve, decline or mark property viewing requests completed.
+          <ActionTile to="/owner/visits" icon={CalendarCheck} title={msg('Visit requests')}>
+            {msg('Approve, decline or mark property viewing requests completed.')}
           </ActionTile>
-          <ActionTile to="/owner/subscription" icon={Crown} title={`${planLabel} & boosts`}>
-            See your listing limit, upgrade your plan, or feature a listing at the top.
+          <ActionTile
+            to="/owner/subscription"
+            icon={Crown}
+            title={msg('{planLabel} & boosts', { planLabel })}
+          >
+            {msg('See your listing limit, upgrade your plan, or feature a listing at the top.')}
           </ActionTile>
-          <ActionTile to="/owner/verification" icon={BadgeCheck} title="Verification">
-            Request identity, ownership or site-visit badges for your account and listings.
+          <ActionTile to="/owner/verification" icon={BadgeCheck} title={msg('Verification')}>
+            {msg('Request identity, ownership or site-visit badges for your account and listings.')}
           </ActionTile>
-          <ActionTile to="/owner/analytics" icon={BarChart3} title="Listing analytics">
-            Track views, unlocks, visit requests and saves per listing.
+          <ActionTile to="/owner/analytics" icon={BarChart3} title={msg('Listing analytics')}>
+            {msg('Track views, unlocks, visit requests and saves per listing.')}
           </ActionTile>
-          <ActionTile to="/owner/forms" icon={ClipboardList} title="Listing forms">
-            See what each property type asks before you list.
+          <ActionTile to="/owner/forms" icon={ClipboardList} title={msg('Listing forms')}>
+            {msg('See what each property type asks before you list.')}
           </ActionTile>
           {!isAdmin && (
-            <ActionTile to="/complaints" icon={Flag} title="Report / Complaint">
-              Submit a support issue or track replies from the admin team.
+            <ActionTile to="/complaints" icon={Flag} title={msg('Report / Complaint')}>
+              {msg('Submit a support issue or track replies from the admin team.')}
             </ActionTile>
           )}
         </div>

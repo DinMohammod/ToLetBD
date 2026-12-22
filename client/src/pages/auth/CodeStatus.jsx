@@ -1,5 +1,6 @@
 import { Alert } from '@/components/ui/alert';
 import { formatCountdown } from './useCooldown';
+import { msg } from '@/i18n';
 
 /**
  * Shows how long the emailed code stays valid, and (local development only, when the server has no
@@ -11,7 +12,7 @@ export function CodeStatus({ expiresIn, devCode }) {
       <p className="text-sm text-muted-foreground" aria-live="polite">
         {expiresIn > 0 ? (
           <>
-            The code expires in{' '}
+            {msg('The code expires in')}
             <span className="font-medium text-foreground tabular-nums">
               {formatCountdown(expiresIn)}
             </span>
@@ -19,13 +20,13 @@ export function CodeStatus({ expiresIn, devCode }) {
           </>
         ) : (
           <span className="font-medium text-destructive">
-            This code has expired. Please send a new one.
+            {msg('This code has expired. Please send a new one.')}
           </span>
         )}
       </p>
       {devCode && (
         <Alert>
-          Development mode: no email provider is set up, so no email was sent. Your code is{' '}
+          {msg('Development mode: no email provider is set up, so no email was sent. Your code is')}
           <span className="font-mono font-semibold tracking-widest">{devCode}</span>.
         </Alert>
       )}

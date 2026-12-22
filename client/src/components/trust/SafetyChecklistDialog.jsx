@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button';
 import { CheckboxField } from '@/components/ui/checkbox';
 import { Dialog } from '@/components/ui/dialog';
 import { Spinner } from '@/components/ui/feedback';
+import { msg } from '@/i18n';
 
 const Tip = ({ icon: Icon, tone = 'text-primary', children }) => (
   <li className="flex items-start gap-3 rounded-xl bg-secondary/60 p-3 text-sm">
@@ -25,53 +26,55 @@ export function SafetyChecklistDialog({ open, onClose, onConfirm, pending, price
     <Dialog
       open={open}
       onClose={close}
-      title="Before you unlock: stay safe"
-      description="A quick check that protects you from fake listings and advance-payment scams."
+      title={msg('Before you unlock: stay safe')}
+      description={msg(
+        'A quick check that protects you from fake listings and advance-payment scams.',
+      )}
     >
       <ul className="grid gap-2">
         <Tip icon={Ban} tone="text-destructive">
-          <strong>Never send advance rent or a &quot;booking fee&quot;</strong> before you have
-          visited the property in person.
+          <strong>{msg('Never send advance rent or a "booking fee"')}</strong>{' '}
+          {msg('before you have visited the property in person.')}
         </Tip>
         <Tip icon={Home}>
-          After unlocking, check the <strong>house nameplate</strong> photo, the{' '}
-          <strong>exact address</strong> and who posted it
+          {msg('After unlocking, check the')} <strong>{msg('house nameplate')}</strong>{' '}
+          {msg('photo, the')}
+          <strong>{msg('exact address')}</strong> {msg('and who posted it')}
           {postedBy ? (
             <>
-              {' '}
-              (this one says <strong>{POSTER_TYPE_LABELS[postedBy]}</strong>)
+              {msg('(this one says')} <strong>{msg(POSTER_TYPE_LABELS[postedBy])}</strong>)
             </>
           ) : null}
-          . Make sure they match what you see on your visit.
+          {msg('. Make sure they match what you see on your visit.')}
         </Tip>
         <Tip icon={Flag} tone="text-warning">
-          Fake listing, wrong information or already rented? Tell us through the{' '}
+          {msg('Fake listing, wrong information or already rented? Tell us through the')}
           <Link to="/complaints" className="font-medium text-primary hover:underline">
-            Complaint box
+            {msg('Complaint box')}
           </Link>
           .
         </Tip>
       </ul>
       <CheckboxField
         id="safety-agree"
-        label="I understand these safety guidelines"
+        label={msg('I understand these safety guidelines')}
         checked={agreed}
         onChange={(e) => setAgreed(e.target.checked)}
       />
       <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
         <Button type="button" variant="outline" onClick={close}>
-          Not now
+          {msg('Not now')}
         </Button>
         <Button type="button" disabled={!agreed || pending} onClick={onConfirm}>
           {pending ? <Spinner /> : <Unlock aria-hidden />}
           {pending
-            ? 'Starting checkout...'
-            : `Confirm & Unlock${priceLabel ? ` (${priceLabel})` : ''}`}
+            ? msg('Starting checkout...')
+            : msg('Confirm & Unlock{value}', { value: priceLabel ? ` (${priceLabel})` : '' })}
         </Button>
       </div>
       <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
-        <ShieldCheck className="size-3.5 text-success" aria-hidden /> The unlock fee only pays for
-        the contact details. It is not rent or an advance.
+        <ShieldCheck className="size-3.5 text-success" aria-hidden />{' '}
+        {msg('The unlock fee only pays for the contact details. It is not rent or an advance.')}
       </p>
     </Dialog>
   );

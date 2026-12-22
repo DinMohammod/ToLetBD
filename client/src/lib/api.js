@@ -1,3 +1,4 @@
+import { msg, translateText } from '@/i18n';
 /**
  * Small fetch wrapper for the API.
  * - The access token lives only in memory (never localStorage), so injected scripts cannot read it from storage.
@@ -13,10 +14,14 @@ let onSessionEnded = () => {};
 
 export class ApiError extends Error {
   constructor(status, body) {
-    super(body?.error?.message || 'Request failed');
+    // Server messages are English; shown in Bangla when that is the chosen language.
+    super(translateText(body?.error?.message) || msg('Request failed'));
     this.status = status;
     this.code = body?.error?.code;
-    this.details = body?.error?.details || [];
+    this.details = (body?.error?.details || []).map((d) => ({
+      ...d,
+      message: translateText(d.message),
+    }));
   }
 }
 

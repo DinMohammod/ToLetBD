@@ -10,6 +10,7 @@ import { LoadingState } from '@/components/ui/feedback';
 import { api } from '@/lib/api';
 import { AVAILABILITY_BADGE, availabilityLabel, formatRent, placeName } from '@/lib/listings';
 import { formatDate, formatPrice } from '@/lib/formatters';
+import { msg, pickLabel } from '@/i18n';
 
 /*
  * A seeker's activity: saved properties, visit requests and payments. Shown on the seeker
@@ -40,13 +41,15 @@ export function MyVisitsCard() {
   return (
     <Card className="lg:col-span-2">
       <CardHeader>
-        <CardTitle>Visit requests</CardTitle>
-        <CardDescription>Free property viewing requests you have sent to owners.</CardDescription>
+        <CardTitle>{msg('Visit requests')}</CardTitle>
+        <CardDescription>
+          {msg('Free property viewing requests you have sent to owners.')}
+        </CardDescription>
       </CardHeader>
       <CardContent>
         {isLoading && <LoadingState className="justify-start py-2" />}
         {!isLoading && data.length === 0 && (
-          <p className="text-sm text-muted-foreground">You have no visit requests yet.</p>
+          <p className="text-sm text-muted-foreground">{msg('You have no visit requests yet.')}</p>
         )}
         {data.length > 0 && (
           <ul className="grid gap-3">
@@ -64,18 +67,21 @@ export function MyVisitsCard() {
                       {v.listing.title}
                     </Link>
                   ) : (
-                    <span className="font-medium">Listing unavailable</span>
+                    <span className="font-medium">{msg('Listing unavailable')}</span>
                   )}
                   <p className="text-xs text-muted-foreground">
-                    {v.preferredDate} · {VISIT_TIME_SLOT_LABELS[v.timeSlot]?.en ?? v.timeSlot}
+                    {v.preferredDate} ·{' '}
+                    {pickLabel(VISIT_TIME_SLOT_LABELS[v.timeSlot]) ?? v.timeSlot}
                   </p>
                   {v.ownerResponse && (
-                    <p className="mt-1 text-xs text-muted-foreground">Owner: {v.ownerResponse}</p>
+                    <p className="mt-1 text-xs text-muted-foreground">
+                      {msg('Owner: {ownerResponse}', { ownerResponse: v.ownerResponse })}
+                    </p>
                   )}
                 </div>
                 <div className="flex items-center gap-2">
                   <Badge variant={badgeFor[v.status]}>
-                    {VISIT_STATUS_LABELS[v.status]?.en ?? v.status}
+                    {pickLabel(VISIT_STATUS_LABELS[v.status]) ?? v.status}
                   </Badge>
                   {(v.status === 'pending' || v.status === 'approved') && (
                     <Button
@@ -84,7 +90,7 @@ export function MyVisitsCard() {
                       disabled={cancel.isPending}
                       onClick={() => cancel.mutate(v.id)}
                     >
-                      Cancel
+                      {msg('Cancel')}
                     </Button>
                   )}
                 </div>
@@ -116,13 +122,15 @@ export function SavedPropertiesCard() {
   return (
     <Card className="lg:col-span-2">
       <CardHeader>
-        <CardTitle>Saved properties</CardTitle>
-        <CardDescription>Listings you have bookmarked to compare later.</CardDescription>
+        <CardTitle>{msg('Saved properties')}</CardTitle>
+        <CardDescription>{msg('Listings you have bookmarked to compare later.')}</CardDescription>
       </CardHeader>
       <CardContent>
         {isLoading && <LoadingState className="justify-start py-2" />}
         {!isLoading && data.length === 0 && (
-          <p className="text-sm text-muted-foreground">You have not saved any properties yet.</p>
+          <p className="text-sm text-muted-foreground">
+            {msg('You have not saved any properties yet.')}
+          </p>
         )}
         {data.length > 0 && (
           <ul className="grid gap-3">
@@ -150,7 +158,7 @@ export function SavedPropertiesCard() {
                     </Badge>
                   )}
                   <Button asChild size="sm" variant="outline">
-                    <Link to={`/listings/${b.listingId}`}>View</Link>
+                    <Link to={`/listings/${b.listingId}`}>{msg('View')}</Link>
                   </Button>
                   <Button
                     size="sm"
@@ -158,7 +166,7 @@ export function SavedPropertiesCard() {
                     disabled={remove.isPending}
                     onClick={() => remove.mutate(b.listingId)}
                   >
-                    Remove
+                    {msg('Remove')}
                   </Button>
                 </div>
               </li>
@@ -187,13 +195,13 @@ export function PaymentHistoryCard() {
   return (
     <Card className="lg:col-span-2">
       <CardHeader>
-        <CardTitle>Payment history</CardTitle>
-        <CardDescription>Recent unlock payments and their current status.</CardDescription>
+        <CardTitle>{msg('Payment history')}</CardTitle>
+        <CardDescription>{msg('Recent unlock payments and their current status.')}</CardDescription>
       </CardHeader>
       <CardContent>
         {isLoading && <LoadingState className="justify-start py-2" />}
         {!isLoading && data.length === 0 && (
-          <p className="text-sm text-muted-foreground">No payments yet.</p>
+          <p className="text-sm text-muted-foreground">{msg('No payments yet.')}</p>
         )}
         {data.length > 0 && (
           <ul className="grid gap-3">
@@ -207,14 +215,14 @@ export function PaymentHistoryCard() {
                     <Link to="/pricing" className="font-medium text-primary hover:underline">
                       {p.planSlug
                         ? `${p.planSlug[0].toUpperCase()}${p.planSlug.slice(1)} plan`
-                        : 'Plan'}
+                        : msg('Plan')}
                     </Link>
                   ) : (
                     <Link
                       to={`/listings/${p.listingId}`}
                       className="font-medium text-primary hover:underline"
                     >
-                      Listing unlock
+                      {msg('Listing unlock')}
                     </Link>
                   )}
                   <p className="font-mono text-xs text-muted-foreground">

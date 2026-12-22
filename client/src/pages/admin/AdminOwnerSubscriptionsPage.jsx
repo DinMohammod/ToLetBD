@@ -26,6 +26,7 @@ import { ApiError, api } from '@/lib/api';
 import { cn } from '@/lib/utils';
 import { AdminNav } from './AdminNav';
 import { formatBdt, formatDate } from '@/lib/formatters';
+import { msg, translateText } from '@/i18n';
 
 const cap = (s) => (s ? s[0].toUpperCase() + s.slice(1) : '');
 const STATUS_BADGE = { active: 'free', ending: 'locked', expired: 'outline', cancelled: 'danger' };
@@ -34,12 +35,12 @@ function Pager({ data, page, setPage }) {
   const pages = data ? Math.max(1, Math.ceil(data.total / data.limit)) : 1;
   if (pages <= 1) return null;
   return (
-    <nav aria-label="Pages" className="flex items-center justify-center gap-3">
+    <nav aria-label={msg('Pages')} className="flex items-center justify-center gap-3">
       <Button variant="outline" size="sm" disabled={page <= 1} onClick={() => setPage(page - 1)}>
-        <ChevronLeft aria-hidden /> Previous
+        <ChevronLeft aria-hidden /> {msg('Previous')}
       </Button>
       <span className="text-sm text-muted-foreground">
-        Page {page} of {pages}
+        {msg('Page {page} of {pages}', { page, pages })}
       </span>
       <Button
         variant="outline"
@@ -47,7 +48,7 @@ function Pager({ data, page, setPage }) {
         disabled={page >= pages}
         onClick={() => setPage(page + 1)}
       >
-        Next <ChevronRight aria-hidden />
+        {msg('Next')} <ChevronRight aria-hidden />
       </Button>
     </nav>
   );
@@ -89,7 +90,10 @@ function SubscribersTab() {
       }),
     onSuccess: (res) => {
       toast(
-        `Plan cancelled for ${cancelling.owner?.name}. ${res.unpublished} listing(s) unpublished.`,
+        msg('Plan cancelled for {value}. {unpublished} listing(s) unpublished.', {
+          value: cancelling.owner?.name,
+          unpublished: res.unpublished,
+        }),
       );
       setCancelling(null);
       setReason('');
@@ -110,25 +114,29 @@ function SubscribersTab() {
           />
           <Input
             type="search"
-            aria-label="Search owners"
-            placeholder="Owner name, phone or email"
+            aria-label={msg('Search owners')}
+            placeholder={msg('Owner name, phone or email')}
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             className="pl-9"
           />
         </div>
         <NativeSelect
-          aria-label="Status"
+          aria-label={msg('Status')}
           value={status}
           onChange={(e) => setStatus(e.target.value)}
         >
-          <option value="">All statuses</option>
-          <option value="active">Active</option>
-          <option value="expired">Expired</option>
-          <option value="cancelled">Cancelled</option>
+          <option value="">{msg('All statuses')}</option>
+          <option value="active">{msg('Active')}</option>
+          <option value="expired">{msg('Expired')}</option>
+          <option value="cancelled">{msg('Cancelled')}</option>
         </NativeSelect>
-        <NativeSelect aria-label="Plan" value={plan} onChange={(e) => setPlan(e.target.value)}>
-          <option value="">All plans</option>
+        <NativeSelect
+          aria-label={msg('Plan')}
+          value={plan}
+          onChange={(e) => setPlan(e.target.value)}
+        >
+          <option value="">{msg('All plans')}</option>
           {OWNER_PLAN_SLUGS.filter((s) => s !== 'free').map((s) => (
             <option key={s} value={s}>
               {cap(s)}
@@ -160,13 +168,15 @@ function SubscribersTab() {
             <div className="text-xs text-muted-foreground">
               {formatDate(s.startedAt)} → {formatDate(s.expiresAt)}
               {s.scheduledDowngrade && (
-                <span className="block">Downgrade to {cap(s.scheduledDowngrade)} scheduled</span>
+                <span className="block">
+                  {msg('Downgrade to')} {cap(s.scheduledDowngrade)} {msg('scheduled')}
+                </span>
               )}
               {s.endReason && <span className="block">{s.endReason}</span>}
             </div>
             <Badge variant={STATUS_BADGE[s.status] ?? 'outline'} className="w-fit">
-              {s.status === 'ending' ? 'Ending now' : cap(s.status)}
-              {s.status === 'active' && s.cancelledAt ? ' (won’t renew)' : ''}
+              {s.status === 'ending' ? msg('Ending now') : cap(s.status)}
+              {s.status === 'active' && s.cancelledAt ? msg(' (won’t renew)') : ''}
             </Badge>
             {s.status === 'active' ? (
               <Button
@@ -175,7 +185,7 @@ function SubscribersTab() {
                 className="text-destructive md:justify-self-end"
                 onClick={() => setCancelling(s)}
               >
-                Cancel
+                {msg('Cancel')}
               </Button>
             ) : (
               <span />
@@ -184,8 +194,8 @@ function SubscribersTab() {
         ))}
       </ul>
       {data && data.items.length === 0 && (
-        <EmptyState icon={Users} title="No subscriptions match">
-          Try another status, plan or search.
+        <EmptyState icon={Users} title={msg('No subscriptions match')}>
+          {msg('Try another status, plan or search.')}
         </EmptyState>
       )}
       <Pager data={data} page={page} setPage={setPage} />
@@ -193,34 +203,35 @@ function SubscribersTab() {
       <Dialog
         open={Boolean(cancelling)}
         onClose={() => setCancelling(null)}
-        title="Cancel this owner’s plan now?"
+        title={msg('Cancel this owner’s plan now?')}
         description={cancelling ? `${cancelling.owner?.name} · ${cap(cancelling.planSlug)}` : ''}
       >
         <div className="grid gap-4 text-sm">
           <p>
-            The plan ends immediately and the owner moves to Free. Listings over the Free limit are
-            unpublished (saved, not deleted). No payment is refunded automatically.
+            {msg(
+              'The plan ends immediately and the owner moves to Free. Listings over the Free limit are unpublished (saved, not deleted). No payment is refunded automatically.',
+            )}
           </p>
           <div className="grid gap-1.5">
-            <Label htmlFor="cancel-reason">Reason (optional, recorded)</Label>
+            <Label htmlFor="cancel-reason">{msg('Reason (optional, recorded)')}</Label>
             <Input
               id="cancel-reason"
               maxLength={200}
               value={reason}
               onChange={(e) => setReason(e.target.value)}
-              placeholder="e.g. Payment chargeback"
+              placeholder={msg('e.g. Payment chargeback')}
             />
           </div>
           <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
             <Button variant="outline" onClick={() => setCancelling(null)}>
-              Keep plan
+              {msg('Keep plan')}
             </Button>
             <Button
               variant="destructive"
               disabled={cancel.isPending}
               onClick={() => cancel.mutate()}
             >
-              {cancel.isPending && <Spinner />} Cancel plan now
+              {cancel.isPending && <Spinner />} {msg('Cancel plan now')}
             </Button>
           </div>
         </div>
@@ -232,11 +243,11 @@ function SubscribersTab() {
 // ------------------------------------------------------------------ history
 
 const TX_LABEL = {
-  subscribe: 'Subscribed',
-  upgrade: 'Upgraded',
-  downgrade: 'Downgrade',
-  renewal: 'Renewed',
-  cancellation: 'Cancelled',
+  subscribe: msg('Subscribed'),
+  upgrade: msg('Upgraded'),
+  downgrade: msg('Downgrade'),
+  renewal: msg('Renewed'),
+  cancellation: msg('Cancelled'),
 };
 
 function HistoryTab() {
@@ -250,8 +261,8 @@ function HistoryTab() {
   if (error) return <Alert variant="destructive">{error.message}</Alert>;
   if (!data.items.length)
     return (
-      <EmptyState icon={BadgeDollarSign} title="No plan activity yet">
-        Subscriptions, upgrades and downgrades will show here.
+      <EmptyState icon={BadgeDollarSign} title={msg('No plan activity yet')}>
+        {msg('Subscriptions, upgrades and downgrades will show here.')}
       </EmptyState>
     );
   return (
@@ -260,11 +271,11 @@ function HistoryTab() {
         <table className="w-full min-w-[44rem] text-sm">
           <thead className="bg-muted/50 text-left text-xs text-muted-foreground">
             <tr>
-              <th className="px-4 py-2 font-medium">Date</th>
-              <th className="px-4 py-2 font-medium">Owner</th>
-              <th className="px-4 py-2 font-medium">Change</th>
-              <th className="px-4 py-2 text-right font-medium">Amount</th>
-              <th className="px-4 py-2 font-medium">Status</th>
+              <th className="px-4 py-2 font-medium">{msg('Date')}</th>
+              <th className="px-4 py-2 font-medium">{msg('Owner')}</th>
+              <th className="px-4 py-2 font-medium">{msg('Change')}</th>
+              <th className="px-4 py-2 text-right font-medium">{msg('Amount')}</th>
+              <th className="px-4 py-2 font-medium">{msg('Status')}</th>
             </tr>
           </thead>
           <tbody>
@@ -280,7 +291,11 @@ function HistoryTab() {
                 <td className="px-4 py-2.5">
                   {TX_LABEL[t.type]} {t.planSlug && <strong>· {cap(t.planSlug)}</strong>}
                   {t.note && <span className="block text-xs text-muted-foreground">{t.note}</span>}
-                  {t.by && <span className="block text-xs text-muted-foreground">by {t.by}</span>}
+                  {t.by && (
+                    <span className="block text-xs text-muted-foreground">
+                      {msg('by {by}', { by: t.by })}
+                    </span>
+                  )}
                 </td>
                 <td className="px-4 py-2.5 text-right tabular-nums">
                   {t.amountBdt ? formatBdt(t.amountBdt) : '—'}
@@ -307,11 +322,11 @@ function HistoryTab() {
 // ------------------------------------------------------------------ plan configuration
 
 const NUM_FIELDS = [
-  ['priceBdt', 'Price (৳ / 30 days)'],
-  ['activeListingLimit', 'Active listings'],
-  ['maxImagesPerListing', 'Photos per listing (max 30)'],
-  ['maxVideosPerListing', 'Videos per listing'],
-  ['maxManagers', 'Managers'],
+  ['priceBdt', msg('Price (৳ / 30 days)')],
+  ['activeListingLimit', msg('Active listings')],
+  ['maxImagesPerListing', msg('Photos per listing (max 30)')],
+  ['maxVideosPerListing', msg('Videos per listing')],
+  ['maxManagers', msg('Managers')],
 ];
 
 function PlanConfigCard({ plan }) {
@@ -347,7 +362,7 @@ function PlanConfigCard({ plan }) {
       setForm((f) => ({ ...f, note: '' }));
       queryClient.invalidateQueries({ queryKey: ['admin-owner-plans'] });
       queryClient.invalidateQueries({ queryKey: ['admin-owner-overview'] });
-      toast(`${plan.name} plan saved.`);
+      toast(msg('{name} plan saved.', { name: plan.name }));
     },
     onError: (err) =>
       setErrors(
@@ -369,9 +384,9 @@ function PlanConfigCard({ plan }) {
       }}
     >
       <div className="flex items-center justify-between gap-2">
-        <h3 className="text-lg font-semibold">{plan.name}</h3>
+        <h3 className="text-lg font-semibold">{translateText(plan.name)}</h3>
         <Badge variant={plan.isActive ? 'free' : 'outline'}>
-          {plan.isActive ? 'On sale' : 'Off'}
+          {plan.isActive ? msg('On sale') : msg('Off')}
         </Badge>
       </div>
       <div className="grid grid-cols-2 gap-3">
@@ -394,20 +409,20 @@ function PlanConfigCard({ plan }) {
       </div>
       <CheckboxField
         id={`${plan.slug}-priority`}
-        label="Priority support"
+        label={msg('Priority support')}
         checked={form.prioritySupport}
         onChange={(e) => setForm((f) => ({ ...f, prioritySupport: e.target.checked }))}
       />
       <CheckboxField
         id={`${plan.slug}-active`}
-        label={isFree ? 'Available (Free is always on)' : 'Available to owners'}
+        label={isFree ? msg('Available (Free is always on)') : msg('Available to owners')}
         checked={form.isActive}
         disabled={isFree}
         onChange={(e) => setForm((f) => ({ ...f, isActive: e.target.checked }))}
       />
       <div className="grid gap-1">
         <Label htmlFor={`${plan.slug}-note`} className="text-xs">
-          Reason for the change (required)
+          {msg('Reason for the change (required)')}
         </Label>
         <Input
           id={`${plan.slug}-note`}
@@ -420,11 +435,12 @@ function PlanConfigCard({ plan }) {
       </div>
       {errors.form && <Alert variant="destructive">{errors.form}</Alert>}
       <p className="text-xs text-muted-foreground">
-        New limits apply to owners on this plan straight away. Lowering a limit doesn’t unpublish
-        anything now; owners just can’t add more until they are under it.
+        {msg(
+          'New limits apply to owners on this plan straight away. Lowering a limit doesn’t unpublish anything now; owners just can’t add more until they are under it.',
+        )}
       </p>
       <Button type="submit" disabled={!changed || save.isPending}>
-        {save.isPending && <Spinner />} Save {plan.name}
+        {save.isPending && <Spinner />} {msg('Save {name}', { name: plan.name })}
       </Button>
     </form>
   );
@@ -453,9 +469,9 @@ function PlansTab() {
 // ------------------------------------------------------------------ page
 
 const TABS = [
-  { key: 'subs', label: 'Subscribers' },
-  { key: 'history', label: 'Upgrade / downgrade & payments' },
-  { key: 'plans', label: 'Plan configuration' },
+  { key: 'subs', label: msg('Subscribers') },
+  { key: 'history', label: msg('Upgrade / downgrade & payments') },
+  { key: 'plans', label: msg('Plan configuration') },
 ];
 
 export default function AdminOwnerSubscriptionsPage() {
@@ -469,32 +485,43 @@ export default function AdminOwnerSubscriptionsPage() {
     <div className="grid gap-6">
       <AdminNav />
       <div>
-        <h1 className="text-xl font-semibold sm:text-2xl">Owner subscriptions</h1>
+        <h1 className="text-xl font-semibold sm:text-2xl">{msg('Owner subscriptions')}</h1>
         <p className="mt-1 text-sm text-muted-foreground">
-          Owner plans and featured boosts. Separate from seeker unlock fees and credit plans.
+          {msg(
+            'Owner plans and featured boosts. Separate from seeker unlock fees and credit plans.',
+          )}
         </p>
       </div>
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <StatCard label="Total subscribers" value={o?.totalSubscribers} icon={Users} loading={!o} />
         <StatCard
-          label="Active subscriptions"
+          label={msg('Total subscribers')}
+          value={o?.totalSubscribers}
+          icon={Users}
+          loading={!o}
+        />
+        <StatCard
+          label={msg('Active subscriptions')}
           value={o?.activeSubscriptions}
           icon={UserCheck}
           tone="success"
           loading={!o}
         />
         <StatCard
-          label="Expired / cancelled"
+          label={msg('Expired / cancelled')}
           value={o?.expiredSubscriptions}
           icon={CalendarX}
           tone="muted"
           loading={!o}
         />
         <StatCard
-          label="Revenue (last 30 days)"
+          label={msg('Revenue (last 30 days)')}
           value={o ? formatBdt(o.monthlyRevenueBdt) : undefined}
-          hint={o ? `+ ${formatBdt(o.monthlyFeaturedRevenueBdt)} featured boosts` : undefined}
+          hint={
+            o
+              ? msg('+ {bdt} featured boosts', { bdt: formatBdt(o.monthlyFeaturedRevenueBdt) })
+              : undefined
+          }
           icon={BadgeDollarSign}
           tone="info"
           loading={!o}
@@ -507,7 +534,7 @@ export default function AdminOwnerSubscriptionsPage() {
           className="grid gap-3 rounded-2xl border bg-card p-4 shadow-soft sm:p-5"
         >
           <h2 id="breakdown-title" className="font-semibold">
-            Owners per plan
+            {msg('Owners per plan')}
           </h2>
           <ul className="grid gap-2 sm:grid-cols-3 lg:grid-cols-5">
             {o.planBreakdown.map((p) => (
@@ -519,20 +546,25 @@ export default function AdminOwnerSubscriptionsPage() {
                 )}
               >
                 <span className="font-medium">
-                  {p.name}
-                  {!p.isActive && <span className="text-xs font-normal"> (off)</span>}
+                  {translateText(p.name)}
+                  {!p.isActive && <span className="text-xs font-normal"> {msg('(off)')}</span>}
                 </span>
                 <span className="text-lg font-bold">{p.subscribers}</span>
               </li>
             ))}
           </ul>
           <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
-            <Rocket className="size-3.5" aria-hidden /> Free counts every owner without a paid plan.
+            <Rocket className="size-3.5" aria-hidden />{' '}
+            {msg('Free counts every owner without a paid plan.')}
           </p>
         </section>
       )}
 
-      <div role="tablist" aria-label="Sections" className="-mx-1 flex gap-1 overflow-x-auto px-1">
+      <div
+        role="tablist"
+        aria-label={msg('Sections')}
+        className="-mx-1 flex gap-1 overflow-x-auto px-1"
+      >
         {TABS.map((t) => (
           <button
             key={t.key}

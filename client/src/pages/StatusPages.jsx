@@ -1,5 +1,6 @@
 import { Link } from 'react-router';
 import { Button } from '@/components/ui/button';
+import { msg } from '@/i18n';
 
 function StatusPage({ code, title, text }) {
   return (
@@ -8,7 +9,7 @@ function StatusPage({ code, title, text }) {
       <h1 className="text-xl font-semibold sm:text-2xl">{title}</h1>
       <p className="text-muted-foreground">{text}</p>
       <Button asChild className="mx-auto mt-2">
-        <Link to="/">Go to home page</Link>
+        <Link to="/">{msg('Go to home page')}</Link>
       </Button>
     </div>
   );
@@ -17,14 +18,14 @@ function StatusPage({ code, title, text }) {
 export const NotFoundPage = () => (
   <StatusPage
     code="404"
-    title="Page not found"
-    text="The page you are looking for does not exist."
+    title={msg('Page not found')}
+    text={msg('The page you are looking for does not exist.')}
   />
 );
 export const ForbiddenPage = () => (
   <StatusPage
     code="403"
-    title="No access"
-    text="Your account does not have permission to open this page."
+    title={msg('No access')}
+    text={msg('Your account does not have permission to open this page.')}
   />
 );

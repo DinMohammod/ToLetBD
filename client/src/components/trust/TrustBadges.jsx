@@ -2,7 +2,7 @@ import { BadgeCheck, CircleHelp, ShieldCheck, UserRound, Users } from 'lucide-re
 import { POSTER_TYPE_LABELS, VERIFICATION_TIER_LABELS } from '@pp/shared';
 import { Badge } from '@/components/ui/badge';
 import { TIER_HELP } from '@/lib/trust';
-import { tr } from '@/i18n';
+import { tr, msg } from '@/i18n';
 import { cn } from '@/lib/utils';
 
 const TIER_STYLE = {
@@ -21,7 +21,8 @@ export function TierBadge({ tier = 'unverified', className }) {
       className={cn(tier === 'unverified' && 'text-muted-foreground', className)}
       title={TIER_HELP[tier]}
     >
-      <Icon aria-hidden /> {VERIFICATION_TIER_LABELS[tier] ?? VERIFICATION_TIER_LABELS.unverified}
+      <Icon aria-hidden />{' '}
+      {msg(VERIFICATION_TIER_LABELS[tier]) ?? msg(VERIFICATION_TIER_LABELS.unverified)}
     </Badge>
   );
 }
@@ -55,7 +56,7 @@ export function PosterBadge({ postedBy, className }) {
   const Icon = postedBy === 'agent' ? Users : UserRound;
   return (
     <Badge variant="secondary" className={className}>
-      <Icon aria-hidden /> {POSTER_TYPE_LABELS[postedBy]}
+      <Icon aria-hidden /> {msg(POSTER_TYPE_LABELS[postedBy])}
     </Badge>
   );
 }

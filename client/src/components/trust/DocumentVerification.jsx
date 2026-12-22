@@ -12,12 +12,13 @@ import { Label } from '@/components/ui/label';
 import { NativeSelect } from '@/components/ui/select';
 import { ApiError, api } from '@/lib/api';
 import { formatDate } from '@/lib/formatters';
+import { msg, translateText } from '@/i18n';
 
 const STATUS = {
-  unverified: { label: 'Not submitted', variant: 'outline' },
-  pending: { label: 'Waiting for review', variant: 'locked' },
-  approved: { label: 'Approved', variant: 'free' },
-  rejected: { label: 'Rejected', variant: 'danger' },
+  unverified: { label: msg('Not submitted'), variant: 'outline' },
+  pending: { label: msg('Waiting for review'), variant: 'locked' },
+  approved: { label: msg('Approved'), variant: 'free' },
+  rejected: { label: msg('Rejected'), variant: 'danger' },
 };
 
 const errorText = (err) =>
@@ -62,7 +63,7 @@ function PhotoSlot({ id, label, hint, icon: Icon, file, onChange, capture, child
       )}
       {children}
       <Button type="button" variant="outline" size="sm" onClick={() => inputRef.current?.click()}>
-        <ImagePlus aria-hidden /> {file ? 'Change photo' : 'Take or choose photo'}
+        <ImagePlus aria-hidden /> {file ? msg('Change photo') : msg('Take or choose photo')}
       </Button>
       <input
         ref={inputRef}
@@ -99,16 +100,20 @@ function ReviewNote({ part }) {
   if (part.status === 'rejected')
     return (
       <Alert variant="destructive">
-        Not approved{part.reviewNote ? `: ${part.reviewNote}` : '.'} Please send new photos.
+        {msg('Not approved')}
+        {part.reviewNote ? `: ${part.reviewNote}` : '.'} {msg('Please send new photos.')}
       </Alert>
     );
   if (part.status === 'pending')
     return (
       <Alert variant="info">
-        Sent on {formatDate(part.submittedAt)}. Our team usually checks within 1–2 working days.
+        {msg('Sent on {date}. Our team usually checks within 1–2 working days.', {
+          date: formatDate(part.submittedAt),
+        })}
       </Alert>
     );
-  if (part.status === 'approved') return <Alert variant="success">Approved. Thank you!</Alert>;
+  if (part.status === 'approved')
+    return <Alert variant="success">{msg('Approved. Thank you!')}</Alert>;
   return null;
 }
 
@@ -134,7 +139,11 @@ function IdentityPart({ v, onSaved }) {
 
   return (
     <section className="grid gap-4 rounded-2xl border bg-card p-4 shadow-soft sm:p-5">
-      <PartHeader icon={IdCard} title="1. ID verification (NID + live selfie)" part={v.identity} />
+      <PartHeader
+        icon={IdCard}
+        title={msg('1. ID verification (NID + live selfie)')}
+        part={v.identity}
+      />
       <ReviewNote part={v.identity} />
       {canSubmit && (
         <form
@@ -148,29 +157,31 @@ function IdentityPart({ v, onSaved }) {
           <div className="grid gap-3 sm:grid-cols-3">
             <PhotoSlot
               id="nid-front"
-              label="NID front"
-              hint="All four corners visible, no glare."
+              label={msg('NID front')}
+              hint={msg('All four corners visible, no glare.')}
               icon={IdCard}
               file={files.nidFront}
               onChange={set('nidFront')}
             />
             <PhotoSlot
               id="nid-back"
-              label="NID back"
+              label={msg('NID back')}
               icon={IdCard}
               file={files.nidBack}
               onChange={set('nidBack')}
             />
             <PhotoSlot
               id="selfie"
-              label="Live selfie"
+              label={msg('Live selfie')}
               icon={ScanFace}
               file={files.selfie}
               onChange={set('selfie')}
               capture="user"
             >
               <p className="rounded-lg bg-accent px-2.5 py-2 text-xs font-medium text-accent-foreground">
-                In this selfie: {v.livenessPrompt}
+                {msg('In this selfie: {livenessPrompt}', {
+                  livenessPrompt: translateText(v.livenessPrompt),
+                })}
               </p>
               {camera ? (
                 <CameraCapture
@@ -182,7 +193,7 @@ function IdentityPart({ v, onSaved }) {
                 />
               ) : (
                 <Button type="button" size="sm" onClick={() => setCamera(true)}>
-                  <Camera aria-hidden /> Use camera
+                  <Camera aria-hidden /> {msg('Use camera')}
                 </Button>
               )}
             </PhotoSlot>
@@ -193,7 +204,7 @@ function IdentityPart({ v, onSaved }) {
             className="justify-self-start"
             disabled={!files.nidFront || !files.nidBack || !files.selfie || submit.isPending}
           >
-            {submit.isPending && <Spinner />} Send for review
+            {submit.isPending && <Spinner />} {msg('Send for review')}
           </Button>
         </form>
       )}
@@ -223,7 +234,7 @@ function OwnershipPart({ v, onSaved }) {
 
   return (
     <section className="grid gap-4 rounded-2xl border bg-card p-4 shadow-soft sm:p-5">
-      <PartHeader icon={FileText} title="2. Property ownership proof" part={v.ownership} />
+      <PartHeader icon={FileText} title={msg('2. Property ownership proof')} part={v.ownership} />
       <ReviewNote part={v.ownership} />
       {canSubmit && (
         <form
@@ -236,7 +247,7 @@ function OwnershipPart({ v, onSaved }) {
         >
           <div className="grid gap-3">
             <div className="grid gap-2">
-              <Label htmlFor="doc-type">Document</Label>
+              <Label htmlFor="doc-type">{msg('Document')}</Label>
               <NativeSelect
                 id="doc-type"
                 value={docType}
@@ -244,14 +255,15 @@ function OwnershipPart({ v, onSaved }) {
               >
                 {OWNERSHIP_DOC_TYPES.map((t) => (
                   <option key={t} value={t}>
-                    {OWNERSHIP_DOC_LABELS[t]}
+                    {msg(OWNERSHIP_DOC_LABELS[t])}
                   </option>
                 ))}
               </NativeSelect>
             </div>
             <p className="text-sm text-muted-foreground">
-              A recent bill or receipt (last 3 months) in your name, for the property you list. The
-              name and address must be readable.
+              {msg(
+                'A recent bill or receipt (last 3 months) in your name, for the property you list. The name and address must be readable.',
+              )}
             </p>
             {error && <Alert variant="destructive">{error}</Alert>}
             <Button
@@ -259,12 +271,12 @@ function OwnershipPart({ v, onSaved }) {
               className="justify-self-start"
               disabled={!file || submit.isPending}
             >
-              {submit.isPending && <Spinner />} Send for review
+              {submit.isPending && <Spinner />} {msg('Send for review')}
             </Button>
           </div>
           <PhotoSlot
             id="ownership-doc"
-            label={OWNERSHIP_DOC_LABELS[docType]}
+            label={msg(OWNERSHIP_DOC_LABELS[docType])}
             icon={FileText}
             file={file}
             onChange={setFile}
@@ -299,22 +311,22 @@ export function DocumentVerification() {
       <section className="grid gap-3 rounded-2xl border bg-card p-4 shadow-soft sm:p-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="grid gap-1">
-            <span className="text-xs text-muted-foreground">Your badge</span>
+            <span className="text-xs text-muted-foreground">{msg('Your badge')}</span>
             <TierBadge tier={v.tier} />
           </div>
           <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
-            <Lock className="size-3.5" aria-hidden /> Documents are encrypted. Only admins can see
-            them.
+            <Lock className="size-3.5" aria-hidden />{' '}
+            {msg('Documents are encrypted. Only admins can see them.')}
           </p>
         </div>
         <ol className="grid gap-1 text-sm text-muted-foreground sm:grid-cols-2">
           <li>
-            <strong className="text-foreground">ID Verified:</strong> NID front, back and a live
-            selfie approved.
+            <strong className="text-foreground">{msg('ID Verified:')}</strong>{' '}
+            {msg('NID front, back and a live selfie approved.')}
           </li>
           <li>
-            <strong className="text-foreground">Fully Verified:</strong> ID plus an electricity bill
-            or holding tax receipt approved.
+            <strong className="text-foreground">{msg('Fully Verified:')}</strong>{' '}
+            {msg('ID plus an electricity bill or holding tax receipt approved.')}
           </li>
         </ol>
       </section>

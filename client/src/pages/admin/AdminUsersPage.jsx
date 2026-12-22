@@ -14,8 +14,9 @@ import { api } from '@/lib/api';
 import { AdminNav } from './AdminNav';
 import { LoadingState } from '@/components/ui/feedback';
 import { formatDate } from '@/lib/formatters';
+import { msg } from '@/i18n';
 
-const ACCOUNT_TYPE_LABEL = { seeker: 'Seeker', owner: 'Owner' };
+const ACCOUNT_TYPE_LABEL = { seeker: msg('Seeker'), owner: msg('Owner') };
 
 /**
  * Roles an admin may still change. The owner role is never editable, and agent only on owner
@@ -26,7 +27,7 @@ const editableRolesFor = (roles) => (roles.includes('owner') ? ['agent', 'admin'
 function AccountTypeBadge({ roles }) {
   const type = accountTypeOf(roles);
   return (
-    <Badge variant="outline" title="Account type is fixed at sign-up">
+    <Badge variant="outline" title={msg('Account type is fixed at sign-up')}>
       {ACCOUNT_TYPE_LABEL[type]}
     </Badge>
   );
@@ -72,7 +73,7 @@ function UserManagePanel({ user, isSelf, onDone, onFeedback }) {
       setPanelError('');
       queryClient.invalidateQueries({ queryKey: ['admin-users'] });
       queryClient.invalidateQueries({ queryKey: ['admin-overview'] });
-      onFeedback({ ok: true, text: `Updated roles for ${user.name}.` });
+      onFeedback({ ok: true, text: msg('Updated roles for {name}.', { name: user.name }) });
       onDone();
     },
     onError: (err) => setPanelError(err.details?.[0]?.message || err.message),
@@ -92,7 +93,7 @@ function UserManagePanel({ user, isSelf, onDone, onFeedback }) {
       queryClient.invalidateQueries({ queryKey: ['admin-overview'] });
       onFeedback({
         ok: true,
-        text: `${user.name} is now ${nextStatus}.`,
+        text: msg('{name} is now {nextStatus}.', { name: user.name, nextStatus }),
       });
       onDone();
     },
@@ -122,14 +123,14 @@ function UserManagePanel({ user, isSelf, onDone, onFeedback }) {
           updateRoles.mutate();
         }}
       >
-        <p className="font-medium">Account type</p>
+        <p className="font-medium">{msg('Account type')}</p>
         <div className="flex flex-wrap items-center gap-2">
           <AccountTypeBadge roles={user.roles} />
           <span className="text-xs text-muted-foreground">
-            Fixed at sign-up. Seeker and Owner accounts can&apos;t be switched.
+            {msg("Fixed at sign-up. Seeker and Owner accounts can't be switched.")}
           </span>
         </div>
-        <p className="mt-1 font-medium">Roles</p>
+        <p className="mt-1 font-medium">{msg('Roles')}</p>
         <div className="flex flex-wrap gap-2 py-1">
           {editableRolesFor(user.roles).map((r) => {
             const locked = isSelf && r === 'admin';
@@ -147,10 +148,10 @@ function UserManagePanel({ user, isSelf, onDone, onFeedback }) {
           })}
         </div>
         <Input
-          placeholder="Reason for role change (min 3 chars)"
+          placeholder={msg('Reason for role change (min 3 chars)')}
           value={roleReason}
           onChange={(e) => setRoleReason(e.target.value)}
-          aria-label="Reason for role change"
+          aria-label={msg('Reason for role change')}
         />
         <div>
           <Button
@@ -158,7 +159,7 @@ function UserManagePanel({ user, isSelf, onDone, onFeedback }) {
             size="sm"
             disabled={updateRoles.isPending || roleReason.trim().length < 3}
           >
-            {updateRoles.isPending ? 'Saving...' : 'Save roles'}
+            {updateRoles.isPending ? msg('Saving...') : msg('Save roles')}
           </Button>
         </div>
       </form>
@@ -171,20 +172,22 @@ function UserManagePanel({ user, isSelf, onDone, onFeedback }) {
           updateStatus.mutate();
         }}
       >
-        <p className="font-medium">Account status</p>
+        <p className="font-medium">{msg('Account status')}</p>
         <p className="text-xs text-muted-foreground">
           {isSelf
-            ? 'You cannot change your own account status.'
+            ? msg('You cannot change your own account status.')
             : user.status === 'active'
-              ? 'Suspending signs this user out immediately.'
-              : 'Reactivating allows this user to sign in again.'}
+              ? msg('Suspending signs this user out immediately.')
+              : msg('Reactivating allows this user to sign in again.')}
         </p>
         <Input
-          placeholder={`Reason to ${nextStatus === 'suspended' ? 'suspend' : 'reactivate'} (min 3 chars)`}
+          placeholder={msg('Reason to {value} (min 3 chars)', {
+            value: nextStatus === 'suspended' ? 'suspend' : 'reactivate',
+          })}
           value={statusReason}
           disabled={isSelf}
           onChange={(e) => setStatusReason(e.target.value)}
-          aria-label="Reason for status change"
+          aria-label={msg('Reason for status change')}
         />
         <div className="flex gap-2">
           <Button
@@ -194,13 +197,13 @@ function UserManagePanel({ user, isSelf, onDone, onFeedback }) {
             disabled={isSelf || updateStatus.isPending || statusReason.trim().length < 3}
           >
             {updateStatus.isPending
-              ? 'Updating...'
+              ? msg('Updating...')
               : nextStatus === 'suspended'
-                ? 'Suspend user'
-                : 'Reactivate user'}
+                ? msg('Suspend user')
+                : msg('Reactivate user')}
           </Button>
           <Button type="button" size="sm" variant="ghost" onClick={onDone}>
-            Close
+            {msg('Close')}
           </Button>
         </div>
       </form>
@@ -238,27 +241,28 @@ export default function AdminUsersPage() {
     <div className="grid gap-5 sm:gap-6">
       <AdminNav />
       <div>
-        <h1 className="text-xl font-semibold sm:text-2xl">Users</h1>
+        <h1 className="text-xl font-semibold sm:text-2xl">{msg('Users')}</h1>
         <p className="text-sm text-muted-foreground">
-          Manage roles and account status. Every change requires a reason and is recorded in the
-          audit log.
+          {msg(
+            'Manage roles and account status. Every change requires a reason and is recorded in the audit log.',
+          )}
         </p>
       </div>
 
       <div className="flex flex-wrap gap-3">
         <Input
           type="search"
-          placeholder="Search by name, email or phone"
+          placeholder={msg('Search by name, email or phone')}
           value={search}
           onChange={(e) => {
             setSearch(e.target.value);
             setPage(1);
           }}
           className="w-full sm:max-w-sm"
-          aria-label="Search users"
+          aria-label={msg('Search users')}
         />
         <NativeSelect
-          aria-label="Filter by role"
+          aria-label={msg('Filter by role')}
           value={role}
           onChange={(e) => {
             setRole(e.target.value);
@@ -266,14 +270,14 @@ export default function AdminUsersPage() {
           }}
           className="w-full sm:w-40"
         >
-          <option value="">All roles</option>
-          <option value="user">user</option>
-          <option value="owner">owner</option>
-          <option value="agent">agent</option>
-          <option value="admin">admin</option>
+          <option value="">{msg('All roles')}</option>
+          <option value="user">{msg('user')}</option>
+          <option value="owner">{msg('owner')}</option>
+          <option value="agent">{msg('agent')}</option>
+          <option value="admin">{msg('admin')}</option>
         </NativeSelect>
         <NativeSelect
-          aria-label="Filter by status"
+          aria-label={msg('Filter by status')}
           value={status}
           onChange={(e) => {
             setStatus(e.target.value);
@@ -281,16 +285,18 @@ export default function AdminUsersPage() {
           }}
           className="w-full sm:w-40"
         >
-          <option value="">All statuses</option>
-          <option value="active">active</option>
-          <option value="suspended">suspended</option>
+          <option value="">{msg('All statuses')}</option>
+          <option value="active">{msg('active')}</option>
+          <option value="suspended">{msg('suspended')}</option>
         </NativeSelect>
       </div>
 
       {feedback && <Alert variant={feedback.ok ? 'success' : 'destructive'}>{feedback.text}</Alert>}
       {error && <Alert variant="destructive">{error.message}</Alert>}
       {isLoading && <LoadingState />}
-      {empty && <p className="py-6 text-center text-sm text-muted-foreground">No users found.</p>}
+      {empty && (
+        <p className="py-6 text-center text-sm text-muted-foreground">{msg('No users found.')}</p>
+      )}
 
       {/* Phones: one card per user */}
       <ul className="grid gap-3 md:hidden">
@@ -309,14 +315,14 @@ export default function AdminUsersPage() {
               <RoleBadges roles={u.roles} />
               <div className="flex items-center gap-2">
                 <span className="shrink-0 text-xs text-muted-foreground">
-                  Joined {formatDate(u.createdAt)}
+                  {msg('Joined {date}', { date: formatDate(u.createdAt) })}
                 </span>
                 <Button
                   size="sm"
                   variant="outline"
                   onClick={() => setManagingId((cur) => (cur === u.id ? null : u.id))}
                 >
-                  {managingId === u.id ? 'Close' : 'Manage'}
+                  {managingId === u.id ? msg('Close') : msg('Manage')}
                 </Button>
               </div>
             </div>
@@ -338,13 +344,13 @@ export default function AdminUsersPage() {
           <table className="w-full text-sm">
             <thead className="bg-muted/50 text-left">
               <tr>
-                <th className="px-4 py-3 font-medium">Name</th>
-                <th className="px-4 py-3 font-medium">Contact</th>
-                <th className="px-4 py-3 font-medium">Account type &amp; roles</th>
-                <th className="px-4 py-3 font-medium">Status</th>
-                <th className="px-4 py-3 font-medium">Listings</th>
-                <th className="px-4 py-3 font-medium">Joined</th>
-                <th className="px-4 py-3 text-right font-medium">Actions</th>
+                <th className="px-4 py-3 font-medium">{msg('Name')}</th>
+                <th className="px-4 py-3 font-medium">{msg('Contact')}</th>
+                <th className="px-4 py-3 font-medium">{msg('Account type & roles')}</th>
+                <th className="px-4 py-3 font-medium">{msg('Status')}</th>
+                <th className="px-4 py-3 font-medium">{msg('Listings')}</th>
+                <th className="px-4 py-3 font-medium">{msg('Joined')}</th>
+                <th className="px-4 py-3 text-right font-medium">{msg('Actions')}</th>
               </tr>
             </thead>
             <tbody>
@@ -368,13 +374,12 @@ export default function AdminUsersPage() {
                           className="font-medium text-primary hover:underline"
                           title={
                             u.listings.byType?.map((t) => `${t.name}: ${t.total}`).join(', ') ||
-                            "See this owner's listings"
+                            msg("See this owner's listings")
                           }
                         >
                           {u.listings.total}
                           <span className="font-normal text-muted-foreground">
-                            {' '}
-                            ({u.listings.live} live)
+                            {msg('({live} live)', { live: u.listings.live })}
                           </span>
                         </Link>
                       ) : (
@@ -388,7 +393,7 @@ export default function AdminUsersPage() {
                         variant="outline"
                         onClick={() => setManagingId((cur) => (cur === u.id ? null : u.id))}
                       >
-                        {managingId === u.id ? 'Close' : 'Manage'}
+                        {managingId === u.id ? msg('Close') : msg('Manage')}
                       </Button>
                     </td>
                   </tr>
@@ -418,18 +423,16 @@ export default function AdminUsersPage() {
           disabled={page <= 1}
           onClick={() => setPage((p) => p - 1)}
         >
-          Previous
+          {msg('Previous')}
         </Button>
-        <span>
-          Page {page} of {pages}
-        </span>
+        <span>{msg('Page {page} of {pages}', { page, pages })}</span>
         <Button
           variant="outline"
           size="sm"
           disabled={page >= pages}
           onClick={() => setPage((p) => p + 1)}
         >
-          Next
+          {msg('Next')}
         </Button>
       </div>
     </div>

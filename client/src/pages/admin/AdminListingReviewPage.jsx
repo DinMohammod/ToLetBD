@@ -19,6 +19,7 @@ import {
 import { AdminNav } from './AdminNav';
 import { LoadingState } from '@/components/ui/feedback';
 import { formatDate } from '@/lib/formatters';
+import { msg } from '@/i18n';
 
 function Row({ label, children }) {
   return (
@@ -52,7 +53,10 @@ export default function AdminListingReviewPage() {
     onSuccess: (_res, { action }) => {
       setMessage({
         ok: true,
-        text: action === 'approve' ? 'Approved. The listing is live.' : 'Sent back to the owner.',
+        text:
+          action === 'approve'
+            ? msg('Approved. The listing is live.')
+            : msg('Sent back to the owner.'),
       });
       queryClient.invalidateQueries({ queryKey: ['admin-listings'] });
       refetch();
@@ -72,8 +76,8 @@ export default function AdminListingReviewPage() {
         ? t(f.options?.find((o) => o.value === v)?.label) || v
         : f.type === 'boolean'
           ? v
-            ? 'Yes'
-            : 'No'
+            ? msg('Yes')
+            : msg('No')
           : `${v}${f.unit ? ` ${f.unit}` : ''}`;
 
   return (
@@ -83,13 +87,17 @@ export default function AdminListingReviewPage() {
         to="/admin/listings"
         className="flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground"
       >
-        <ArrowLeft className="size-4" aria-hidden /> All listings
+        <ArrowLeft className="size-4" aria-hidden /> {msg('All listings')}
       </Link>
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div>
           <h1 className="text-xl font-semibold sm:text-2xl">{l.title}</h1>
           <p className="text-sm text-muted-foreground">
-            {t(l.subcategory.name)} · form version {l.formVersion} · revision {l.revision}
+            {msg('{t} · form version {formVersion} · revision {revision}', {
+              t: t(l.subcategory.name),
+              formVersion: l.formVersion,
+              revision: l.revision,
+            })}
           </p>
         </div>
         <Badge variant={STATUS_BADGE[l.status]}>{statusLabel(l.status)}</Badge>
@@ -110,7 +118,7 @@ export default function AdminListingReviewPage() {
                   >
                     <img
                       src={p.thumbUrl}
-                      alt={`Photo ${i + 1}`}
+                      alt={msg('Photo {value}', { value: i + 1 })}
                       className="size-full object-cover"
                     />
                   </a>
@@ -119,13 +127,13 @@ export default function AdminListingReviewPage() {
             </ul>
           )}
           <section>
-            <h2 className="mb-1 font-semibold">Public information</h2>
+            <h2 className="mb-1 font-semibold">{msg('Public information')}</h2>
             <dl>
-              <Row label="Rent">{formatRent(l.rent)}</Row>
-              <Row label="Area">{placeName(l.location)}</Row>
-              <Row label="Available from">{l.availableFrom}</Row>
-              <Row label="Availability">{availabilityLabel(l.availability)}</Row>
-              <Row label="Description">
+              <Row label={msg('Rent')}>{formatRent(l.rent)}</Row>
+              <Row label={msg('Area')}>{placeName(l.location)}</Row>
+              <Row label={msg('Available from')}>{l.availableFrom}</Row>
+              <Row label={msg('Availability')}>{availabilityLabel(l.availability)}</Row>
+              <Row label={msg('Description')}>
                 <span className="font-normal whitespace-pre-line">{l.description}</span>
               </Row>
               {filled.map((f) => (
@@ -139,15 +147,16 @@ export default function AdminListingReviewPage() {
           {l.private && (
             <section className="grid gap-3 rounded-xl border border-warning/40 bg-warning/5 p-4">
               <h2 className="flex items-center gap-2 font-semibold">
-                <Lock className="size-4" aria-hidden /> Locked information
+                <Lock className="size-4" aria-hidden /> {msg('Locked information')}
               </h2>
               <p className="text-xs text-muted-foreground">
-                Your view of this is recorded in the audit log. Check that it matches the photos and
-                area, and that the numbers are not in the description.
+                {msg(
+                  'Your view of this is recorded in the audit log. Check that it matches the photos and area, and that the numbers are not in the description.',
+                )}
               </p>
               <dl>
                 {l.private.phones.map((p, i) => (
-                  <Row key={i} label={`Number ${i + 1}`}>
+                  <Row key={i} label={msg('Number {value}', { value: i + 1 })}>
                     {p.number}
                     {p.whatsapp && (
                       <Badge variant="free" className="ml-2">
@@ -156,7 +165,7 @@ export default function AdminListingReviewPage() {
                     )}
                   </Row>
                 ))}
-                <Row label="Address">{l.private.address}</Row>
+                <Row label={msg('Address')}>{l.private.address}</Row>
               </dl>
               <MapPicker value={l.private.geo} readOnly className="h-60" />
             </section>
@@ -166,33 +175,33 @@ export default function AdminListingReviewPage() {
         <aside className="grid gap-4 lg:sticky lg:top-20">
           {l.owner && (
             <section className="rounded-xl border p-4 text-sm">
-              <h2 className="mb-1 font-semibold">Owner</h2>
+              <h2 className="mb-1 font-semibold">{msg('Owner')}</h2>
               <dl>
-                <Row label="Name">{l.owner.name}</Row>
-                <Row label="Account contact">{l.owner.phone || l.owner.email}</Row>
-                <Row label="Roles">{l.owner.roles.join(', ')}</Row>
-                <Row label="Joined">{formatDate(l.owner.joinedAt)}</Row>
+                <Row label={msg('Name')}>{l.owner.name}</Row>
+                <Row label={msg('Account contact')}>{l.owner.phone || l.owner.email}</Row>
+                <Row label={msg('Roles')}>{l.owner.roles.join(', ')}</Row>
+                <Row label={msg('Joined')}>{formatDate(l.owner.joinedAt)}</Row>
               </dl>
             </section>
           )}
           {pending ? (
             <section className="grid gap-3 rounded-xl border p-4">
-              <h2 className="font-semibold">Decision</h2>
+              <h2 className="font-semibold">{msg('Decision')}</h2>
               <Button
                 disabled={review.isPending}
                 onClick={() => review.mutate({ action: 'approve', body: { revision: l.revision } })}
               >
-                Approve and publish
+                {msg('Approve and publish')}
               </Button>
               <div className="grid gap-2">
                 <label htmlFor="reason" className="text-sm font-medium">
-                  Or ask for changes
+                  {msg('Or ask for changes')}
                 </label>
                 <Textarea
                   id="reason"
                   rows={3}
                   maxLength={500}
-                  placeholder="What should the owner fix? They will see this."
+                  placeholder={msg('What should the owner fix? They will see this.')}
                   value={reason}
                   onChange={(e) => setReason(e.target.value)}
                 />
@@ -203,13 +212,13 @@ export default function AdminListingReviewPage() {
                     review.mutate({ action: 'reject', body: { revision: l.revision, reason } })
                   }
                 >
-                  Send back to owner
+                  {msg('Send back to owner')}
                 </Button>
               </div>
             </section>
           ) : (
             <p className="rounded-xl border p-4 text-sm text-muted-foreground">
-              This listing is not waiting for review.
+              {msg('This listing is not waiting for review.')}
               {l.rejectionReason && ` Last request to the owner: ${l.rejectionReason}`}
             </p>
           )}

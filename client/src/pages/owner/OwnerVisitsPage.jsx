@@ -10,6 +10,7 @@ import { api } from '@/lib/api';
 import { placeName } from '@/lib/listings';
 import { cn } from '@/lib/utils';
 import { LoadingState } from '@/components/ui/feedback';
+import { msg, pickLabel } from '@/i18n';
 
 const STATUS_BADGE = {
   pending: 'visit',
@@ -42,10 +43,10 @@ function VisitCard({ visit, onFeedback }) {
         ok: true,
         text:
           action === 'approve'
-            ? 'Visit request approved.'
+            ? msg('Visit request approved.')
             : action === 'decline'
-              ? 'Visit request declined.'
-              : 'Visit marked as completed.',
+              ? msg('Visit request declined.')
+              : msg('Visit marked as completed.'),
       });
     },
     onError: (err) => setRowError(err.details?.[0]?.message || err.message),
@@ -63,42 +64,44 @@ function VisitCard({ visit, onFeedback }) {
               {visit.listing.title}
             </Link>
           ) : (
-            <span className="font-semibold">Listing unavailable</span>
+            <span className="font-semibold">{msg('Listing unavailable')}</span>
           )}
           {visit.listing?.location?.length > 0 && (
             <p className="text-xs text-muted-foreground">{placeName(visit.listing.location)}</p>
           )}
         </div>
         <Badge variant={STATUS_BADGE[visit.status]}>
-          {VISIT_STATUS_LABELS[visit.status]?.en ?? visit.status}
+          {pickLabel(VISIT_STATUS_LABELS[visit.status]) ?? visit.status}
         </Badge>
       </div>
 
       <dl className="grid gap-2 text-sm sm:grid-cols-3">
         <div>
-          <dt className="text-xs text-muted-foreground">Renter</dt>
-          <dd className="font-medium">{visit.renter?.name ?? 'Renter'}</dd>
+          <dt className="text-xs text-muted-foreground">{msg('Renter')}</dt>
+          <dd className="font-medium">{visit.renter?.name ?? msg('Renter')}</dd>
         </div>
         <div>
-          <dt className="text-xs text-muted-foreground">Preferred date</dt>
+          <dt className="text-xs text-muted-foreground">{msg('Preferred date')}</dt>
           <dd className="font-medium">{visit.preferredDate}</dd>
         </div>
         <div>
-          <dt className="text-xs text-muted-foreground">Time slot</dt>
+          <dt className="text-xs text-muted-foreground">{msg('Time slot')}</dt>
           <dd className="font-medium">
-            {VISIT_TIME_SLOT_LABELS[visit.timeSlot]?.en ?? visit.timeSlot}
+            {pickLabel(VISIT_TIME_SLOT_LABELS[visit.timeSlot]) ?? visit.timeSlot}
           </dd>
         </div>
       </dl>
 
       {visit.note && (
         <p className="rounded-lg border bg-muted/30 p-2.5 text-sm">
-          <span className="text-xs font-medium text-muted-foreground">Renter note: </span>
+          <span className="text-xs font-medium text-muted-foreground">{msg('Renter note:')} </span>
           {visit.note}
         </p>
       )}
       {visit.ownerResponse && (
-        <p className="text-xs text-muted-foreground">Your response: {visit.ownerResponse}</p>
+        <p className="text-xs text-muted-foreground">
+          {msg('Your response: {ownerResponse}', { ownerResponse: visit.ownerResponse })}
+        </p>
       )}
       {rowError && <Alert variant="destructive">{rowError}</Alert>}
 
@@ -109,7 +112,7 @@ function VisitCard({ visit, onFeedback }) {
             disabled={respond.isPending}
             onClick={() => respond.mutate({ action: 'approve' })}
           >
-            Approve
+            {msg('Approve')}
           </Button>
           <Button
             size="sm"
@@ -117,7 +120,7 @@ function VisitCard({ visit, onFeedback }) {
             disabled={respond.isPending}
             onClick={() => setDeclining(true)}
           >
-            Decline
+            {msg('Decline')}
           </Button>
         </div>
       )}
@@ -134,7 +137,9 @@ function VisitCard({ visit, onFeedback }) {
           <Textarea
             rows={2}
             maxLength={300}
-            placeholder="Let the renter know why this time doesn't work (no phone numbers or links)"
+            placeholder={msg(
+              "Let the renter know why this time doesn't work (no phone numbers or links)",
+            )}
             value={reason}
             onChange={(e) => setReason(e.target.value)}
           />
@@ -144,7 +149,7 @@ function VisitCard({ visit, onFeedback }) {
               type="submit"
               disabled={respond.isPending || reason.trim().length < 3}
             >
-              Send decline
+              {msg('Send decline')}
             </Button>
             <Button
               size="sm"
@@ -156,7 +161,7 @@ function VisitCard({ visit, onFeedback }) {
                 setRowError('');
               }}
             >
-              Cancel
+              {msg('Cancel')}
             </Button>
           </div>
         </form>
@@ -170,7 +175,7 @@ function VisitCard({ visit, onFeedback }) {
             disabled={respond.isPending}
             onClick={() => respond.mutate({ action: 'complete' })}
           >
-            Mark completed
+            {msg('Mark completed')}
           </Button>
         </div>
       )}
@@ -194,14 +199,19 @@ export default function OwnerVisitsPage() {
   return (
     <div className="grid gap-5 sm:gap-6">
       <div>
-        <h1 className="text-xl font-semibold sm:text-2xl">Visit requests</h1>
+        <h1 className="text-xl font-semibold sm:text-2xl">{msg('Visit requests')}</h1>
         <p className="mt-1 text-sm text-muted-foreground">
-          Free visit requests from renters. Phone numbers are never shared until a listing is
-          unlocked.
+          {msg(
+            'Free visit requests from renters. Phone numbers are never shared until a listing is unlocked.',
+          )}
         </p>
       </div>
 
-      <div className="-mx-1 flex gap-1 overflow-x-auto px-1" role="tablist" aria-label="Status">
+      <div
+        className="-mx-1 flex gap-1 overflow-x-auto px-1"
+        role="tablist"
+        aria-label={msg('Status')}
+      >
         {FILTERS.map((s) => (
           <button
             key={s}
@@ -216,7 +226,7 @@ export default function OwnerVisitsPage() {
                 : 'hover:bg-accent',
             )}
           >
-            {s === 'all' ? 'All' : (VISIT_STATUS_LABELS[s]?.en ?? s)}
+            {s === 'all' ? msg('All') : (pickLabel(VISIT_STATUS_LABELS[s]) ?? s)}
           </button>
         ))}
       </div>
@@ -226,7 +236,7 @@ export default function OwnerVisitsPage() {
       {isLoading && <LoadingState />}
       {!isLoading && !error && data.length === 0 && (
         <p className="rounded-2xl border border-dashed bg-card/60 p-8 text-center text-sm text-muted-foreground">
-          No visit requests here.
+          {msg('No visit requests here.')}
         </p>
       )}
       {data.length > 0 && (

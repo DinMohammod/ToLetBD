@@ -11,6 +11,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { api } from '@/lib/api';
 import { useToast } from '@/components/ui/toastContext';
+import { msg } from '@/i18n';
 
 /** Allows Owners/Agents to add or update their Normal Phone and WhatsApp numbers post sign-in. */
 export function OwnerContactCard({ bare = false } = {}) {
@@ -32,7 +33,7 @@ export function OwnerContactCard({ bare = false } = {}) {
       setContactPhone(data.user.contactPhone ?? '');
       setWhatsappPhone(data.user.whatsappPhone ?? '');
       setFeedback(null);
-      toast('Contact numbers saved.');
+      toast(msg('Contact numbers saved.'));
       queryClient.invalidateQueries({ queryKey: ['owner-eligibility'] });
     },
     onError: (err) => {
@@ -74,10 +75,10 @@ export function OwnerContactCard({ bare = false } = {}) {
     const normWa = normalizeBdPhone(sameAsNormal ? contactPhone : whatsappPhone);
     const nextErrors = {};
     if (!normNormal) {
-      nextErrors.contactPhone = 'Enter a valid Bangladeshi mobile number (e.g., 017XXXXXXXX)';
+      nextErrors.contactPhone = msg('Enter a valid Bangladeshi mobile number (e.g., 017XXXXXXXX)');
     }
     if (!normWa) {
-      nextErrors.whatsappPhone = 'Enter a valid Bangladeshi mobile number (e.g., 017XXXXXXXX)';
+      nextErrors.whatsappPhone = msg('Enter a valid Bangladeshi mobile number (e.g., 017XXXXXXXX)');
     }
     setErrors(nextErrors);
     if (Object.keys(nextErrors).length > 0) return;
@@ -87,25 +88,25 @@ export function OwnerContactCard({ bare = false } = {}) {
   const formBody = (
     <>
       <div className="grid gap-1.5">
-        <Label htmlFor="owner-contact-phone">Contact number</Label>
+        <Label htmlFor="owner-contact-phone">{msg('Contact number')}</Label>
         <Input
           id="owner-contact-phone"
           inputMode="tel"
-          placeholder="e.g., 017XXXXXXXX"
+          placeholder={msg('e.g., 017XXXXXXXX')}
           value={contactPhone}
           aria-invalid={Boolean(errors.contactPhone)}
           onChange={(e) => onNormalChange(e.target.value)}
         />
-        <p className="text-xs text-muted-foreground">Renters call this number.</p>
+        <p className="text-xs text-muted-foreground">{msg('Renters call this number.')}</p>
         {errors.contactPhone && <p className="text-sm text-destructive">{errors.contactPhone}</p>}
       </div>
 
       <div className="grid gap-1.5">
-        <Label htmlFor="owner-whatsapp-phone">WhatsApp Number</Label>
+        <Label htmlFor="owner-whatsapp-phone">{msg('WhatsApp Number')}</Label>
         <Input
           id="owner-whatsapp-phone"
           inputMode="tel"
-          placeholder="e.g., 017XXXXXXXX"
+          placeholder={msg('e.g., 017XXXXXXXX')}
           value={sameAsNormal ? contactPhone : whatsappPhone}
           disabled={sameAsNormal}
           aria-invalid={Boolean(errors.whatsappPhone)}
@@ -114,7 +115,7 @@ export function OwnerContactCard({ bare = false } = {}) {
         {errors.whatsappPhone && <p className="text-sm text-destructive">{errors.whatsappPhone}</p>}
         <CheckboxField
           id="same-as-normal-phone"
-          label="Same as contact number"
+          label={msg('Same as contact number')}
           checked={sameAsNormal}
           onChange={(e) => onToggleSame(e.target.checked)}
           className="mt-1"
@@ -126,7 +127,7 @@ export function OwnerContactCard({ bare = false } = {}) {
         disabled={save.isPending}
         className="w-full sm:w-auto sm:justify-self-start"
       >
-        {save.isPending ? 'Saving...' : 'Save contact numbers'}
+        {save.isPending ? msg('Saving...') : msg('Save contact numbers')}
       </Button>
     </>
   );
@@ -140,9 +141,11 @@ export function OwnerContactCard({ bare = false } = {}) {
     return (
       <div className="grid gap-3 rounded-xl border p-4">
         <div>
-          <p className="text-sm font-medium">Numbers renters see after unlocking</p>
+          <p className="text-sm font-medium">{msg('Numbers renters see after unlocking')}</p>
           <p className="text-xs text-muted-foreground">
-            Required before you can create or publish a listing. Hidden until a renter unlocks.
+            {msg(
+              'Required before you can create or publish a listing. Hidden until a renter unlocks.',
+            )}
           </p>
         </div>
         {form}
@@ -153,11 +156,12 @@ export function OwnerContactCard({ bare = false } = {}) {
     <Card>
       <CardHeader>
         <CardTitle className="flex items-center gap-2">
-          <Phone className="size-5 text-primary" aria-hidden /> Owner contact numbers
+          <Phone className="size-5 text-primary" aria-hidden /> {msg('Owner contact numbers')}
         </CardTitle>
         <CardDescription>
-          Required before creating or publishing a listing. Both numbers stay hidden until a renter
-          unlocks your listing.
+          {msg(
+            'Required before creating or publishing a listing. Both numbers stay hidden until a renter unlocks your listing.',
+          )}
         </CardDescription>
       </CardHeader>
       <CardContent>{form}</CardContent>

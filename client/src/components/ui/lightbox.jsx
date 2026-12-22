@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { RotateCw, X, ZoomIn, ZoomOut } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { msg } from '@/i18n';
 
 const ZOOMS = [1, 1.5, 2, 3, 4];
 
@@ -43,7 +44,7 @@ export function Lightbox({ src, alt, onClose }) {
                 className="text-white hover:bg-white/15 hover:text-white"
                 disabled={zoom === 0}
                 onClick={() => setZoom((z) => Math.max(0, z - 1))}
-                aria-label="Zoom out"
+                aria-label={msg('Zoom out')}
               >
                 <ZoomOut aria-hidden />
               </Button>
@@ -57,7 +58,7 @@ export function Lightbox({ src, alt, onClose }) {
                 className="text-white hover:bg-white/15 hover:text-white"
                 disabled={zoom === ZOOMS.length - 1}
                 onClick={() => setZoom((z) => Math.min(ZOOMS.length - 1, z + 1))}
-                aria-label="Zoom in"
+                aria-label={msg('Zoom in')}
               >
                 <ZoomIn aria-hidden />
               </Button>
@@ -67,7 +68,7 @@ export function Lightbox({ src, alt, onClose }) {
                 variant="ghost"
                 className="text-white hover:bg-white/15 hover:text-white"
                 onClick={() => setTurn((t) => (t + 1) % 4)}
-                aria-label="Rotate"
+                aria-label={msg('Rotate')}
               >
                 <RotateCw aria-hidden />
               </Button>
@@ -77,7 +78,7 @@ export function Lightbox({ src, alt, onClose }) {
                 variant="ghost"
                 className="text-white hover:bg-white/15 hover:text-white"
                 onClick={onClose}
-                aria-label="Close"
+                aria-label={msg('Close')}
               >
                 <X aria-hidden />
               </Button>
@@ -108,7 +109,7 @@ export function Lightbox({ src, alt, onClose }) {
             </div>
           </div>
           <p className="px-4 pb-2 text-center text-xs text-white/60">
-            Click the image or use the buttons to zoom. Esc closes.
+            {msg('Click the image or use the buttons to zoom. Esc closes.')}
           </p>
         </div>
       )}

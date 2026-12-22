@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { X } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { msg } from '@/i18n';
 
 /**
  * A modal built on the native <dialog> element: the browser keeps focus inside it, closes it on
@@ -62,7 +63,7 @@ export function Dialog({
               type="button"
               onClick={onClose}
               className="-m-1 rounded-lg p-1 text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"
-              aria-label="Close"
+              aria-label={msg('Close')}
             >
               <X className="size-5" aria-hidden />
             </button>

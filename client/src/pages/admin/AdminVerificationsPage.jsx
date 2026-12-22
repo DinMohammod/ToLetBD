@@ -38,20 +38,21 @@ import { cn } from '@/lib/utils';
 import { AdminNav } from './AdminNav';
 import { VerificationRequestsSection } from './VerificationRequestsSection';
 import { formatDate, formatDateTime } from '@/lib/formatters';
+import { msg, translateText } from '@/i18n';
 
 // ------------------------------------------------------------------ helpers
 
 const STATUS = {
   pending: {
-    label: 'Pending',
+    label: msg('Pending'),
     className: 'border-warning/40 bg-warning/10 text-[oklch(0.5_0.12_60)]',
   },
-  approved: { label: 'Approved', className: 'border-success/30 bg-success/10 text-success' },
+  approved: { label: msg('Approved'), className: 'border-success/30 bg-success/10 text-success' },
   rejected: {
-    label: 'Rejected',
+    label: msg('Rejected'),
     className: 'border-destructive/30 bg-destructive/10 text-destructive',
   },
-  unverified: { label: 'Not sent', className: 'text-muted-foreground' },
+  unverified: { label: msg('Not sent'), className: 'text-muted-foreground' },
 };
 
 function StatusBadge({ status, className }) {
@@ -89,13 +90,13 @@ function DocTypeBadges({ item }) {
     <div className="flex flex-wrap gap-1.5">
       {sent(item.identity) && (
         <Badge variant="secondary">
-          <IdCard aria-hidden /> NID + selfie
+          <IdCard aria-hidden /> {msg('NID + selfie')}
         </Badge>
       )}
       {sent(item.ownership) && (
         <Badge variant="secondary">
           <FileText aria-hidden />{' '}
-          {OWNERSHIP_DOC_LABELS[item.ownership.docType] ?? 'Ownership proof'}
+          {msg(OWNERSHIP_DOC_LABELS[item.ownership.docType]) ?? msg('Ownership proof')}
         </Badge>
       )}
     </div>
@@ -121,14 +122,14 @@ function DocumentCard({ verificationId, kind, label, icon: Icon, onZoom }) {
         <Skeleton className="aspect-[4/3] w-full rounded-xl" />
       ) : error || !url ? (
         <div className="flex aspect-[4/3] flex-col items-center justify-center gap-1 rounded-xl border border-dashed text-xs text-muted-foreground">
-          <ImageOff className="size-5" aria-hidden /> {error || 'Could not load'}
+          <ImageOff className="size-5" aria-hidden /> {error || msg('Could not load')}
         </div>
       ) : (
         <button
           type="button"
           onClick={() => onZoom({ src: url, alt: label })}
           className="group relative aspect-[4/3] overflow-hidden rounded-xl border bg-muted"
-          aria-label={`Open ${label} full screen`}
+          aria-label={msg('Open {label} full screen', { label })}
         >
           <img src={url} alt="" className="size-full object-contain" />
           <span className="absolute inset-0 flex items-center justify-center bg-black/0 text-white opacity-0 transition-all duration-150 group-hover:bg-black/35 group-hover:opacity-100 group-focus-visible:bg-black/35 group-focus-visible:opacity-100">
@@ -146,7 +147,7 @@ function ActionSection({ item, part, title }) {
   const [note, setNote] = useState('');
   const [confirmReject, setConfirmReject] = useState(false);
   const [error, setError] = useState('');
-  const owner = item.owner?.name ?? 'the owner';
+  const owner = item.owner?.name ?? msg('the owner');
 
   const review = useMutation({
     mutationFn: (action) =>
@@ -161,8 +162,8 @@ function ActionSection({ item, part, title }) {
       setConfirmReject(false);
       toast(
         action === 'approve'
-          ? `${title} approved for ${owner}. Their badge is updated.`
-          : `${title} rejected for ${owner}. They can send new photos.`,
+          ? msg('{title} approved for {owner}. Their badge is updated.', { title, owner })
+          : msg('{title} rejected for {owner}. They can send new photos.', { title, owner }),
       );
     },
     onError: (err) => {
@@ -174,7 +175,9 @@ function ActionSection({ item, part, title }) {
   const reject = () => {
     setError('');
     if (note.trim().length < 5) {
-      setError('Write the reason for rejecting (at least 5 characters). The owner will see it.');
+      setError(
+        msg('Write the reason for rejecting (at least 5 characters). The owner will see it.'),
+      );
       return;
     }
     if (!confirmReject) {
@@ -189,8 +192,8 @@ function ActionSection({ item, part, title }) {
     <div className="grid gap-3 border-t pt-4">
       <div className="grid gap-1.5">
         <Label htmlFor={`note-${part}`}>
-          Admin note / rejection reason{' '}
-          <span className="font-normal text-muted-foreground">(required to reject)</span>
+          {msg('Admin note / rejection reason')}
+          <span className="font-normal text-muted-foreground">{msg('(required to reject)')}</span>
         </Label>
         <Textarea
           id={`note-${part}`}
@@ -201,16 +204,16 @@ function ActionSection({ item, part, title }) {
             setNote(e.target.value);
             setConfirmReject(false);
           }}
-          placeholder="e.g. The NID photo is blurry. Please take it again in good light."
+          placeholder={msg('e.g. The NID photo is blurry. Please take it again in good light.')}
           aria-invalid={Boolean(error)}
         />
-        <p className="text-xs text-muted-foreground">The owner sees this note.</p>
+        <p className="text-xs text-muted-foreground">{msg('The owner sees this note.')}</p>
       </div>
       {error && <Alert variant="destructive">{error}</Alert>}
       {confirmReject && (
         <Alert variant="warning">
-          Reject the {title.toLowerCase()} of {owner}? Click <strong>Confirm reject</strong> to
-          continue.
+          {msg('Reject the')} {title.toLowerCase()} {msg('of {owner}? Click', { owner })}{' '}
+          <strong>{msg('Confirm reject')}</strong> {msg('to continue.')}
         </Alert>
       )}
       <div className="flex flex-wrap gap-2">
@@ -225,11 +228,11 @@ function ActionSection({ item, part, title }) {
           }}
         >
           {pending && review.variables === 'approve' ? <Spinner /> : <Check aria-hidden />}
-          Approve &amp; Verify
+          {msg('Approve & Verify')}
         </Button>
         <Button type="button" variant="destructive" disabled={pending} onClick={reject}>
           {pending && review.variables === 'reject' ? <Spinner /> : <X aria-hidden />}
-          {confirmReject ? 'Confirm reject' : 'Reject Request'}
+          {confirmReject ? msg('Confirm reject') : msg('Reject Request')}
         </Button>
         {confirmReject && (
           <Button
@@ -238,7 +241,7 @@ function ActionSection({ item, part, title }) {
             disabled={pending}
             onClick={() => setConfirmReject(false)}
           >
-            Cancel
+            {msg('Cancel')}
           </Button>
         )}
       </div>
@@ -257,11 +260,11 @@ function PartSection({ item, part, title, icon: Icon, docs, children, onZoom }) 
         <StatusBadge status={p.status} />
       </div>
       {!sent(p) ? (
-        <p className="text-sm text-muted-foreground">The owner has not sent this yet.</p>
+        <p className="text-sm text-muted-foreground">{msg('The owner has not sent this yet.')}</p>
       ) : (
         <>
           <p className="text-xs text-muted-foreground">
-            Sent {formatDateTime(p.submittedAt)}
+            {msg('Sent {dateTime}', { dateTime: formatDateTime(p.submittedAt) })}
             {p.reviewedAt && ` · reviewed ${formatDate(p.reviewedAt)}`}
           </p>
           {children}
@@ -272,7 +275,7 @@ function PartSection({ item, part, title, icon: Icon, docs, children, onZoom }) 
           </div>
           {p.reviewNote && (
             <p className="rounded-lg bg-secondary/60 px-3 py-2 text-sm">
-              <span className="text-xs text-muted-foreground">Note sent to owner: </span>
+              <span className="text-xs text-muted-foreground">{msg('Note sent to owner:')} </span>
               {p.reviewNote}
             </p>
           )}
@@ -292,16 +295,19 @@ function OwnerCard({ item }) {
     enabled: Boolean(ownerId),
   });
   const rows = [
-    ['Phone', item.owner?.phone],
-    ['Email', item.owner?.email],
-    ['Contact number', u?.contactPhone],
+    [msg('Phone'), item.owner?.phone],
+    [msg('Email'), item.owner?.email],
+    [msg('Contact number'), u?.contactPhone],
     ['WhatsApp', u?.whatsappPhone],
-    ['Account created', u ? formatDate(u.createdAt) : null],
-    ['Account status', u?.status],
+    [msg('Account created'), u ? formatDate(u.createdAt) : null],
+    [msg('Account status'), u?.status],
     [
-      'Listings',
+      msg('Listings'),
       item.owner?.listings
-        ? `${item.owner.listings.total} total · ${item.owner.listings.live} live`
+        ? msg('{total} total · {live} live', {
+            total: item.owner.listings.total,
+            live: item.owner.listings.live,
+          })
         : null,
     ],
   ];
@@ -316,7 +322,7 @@ function OwnerCard({ item }) {
           </span>
         )}
         <div className="min-w-0">
-          <p className="truncate font-semibold">{item.owner?.name ?? 'Owner'}</p>
+          <p className="truncate font-semibold">{item.owner?.name ?? msg('Owner')}</p>
           <div className="mt-1 flex flex-wrap gap-1.5">
             <TierBadge tier={item.owner?.tier} />
             {item.owner?.roles?.map((r) => (
@@ -341,7 +347,7 @@ function OwnerCard({ item }) {
         ))}
       </dl>
       <div className="grid gap-1.5">
-        <span className="text-xs font-medium text-muted-foreground">Listings by type</span>
+        <span className="text-xs font-medium text-muted-foreground">{msg('Listings by type')}</span>
         <ListingTypeChips listings={item.owner?.listings} ownerId={item.owner?.id} />
       </div>
       {item.owner?.phone && (
@@ -349,7 +355,7 @@ function OwnerCard({ item }) {
           to={`/admin/users?q=${encodeURIComponent(item.owner.phone)}`}
           className="inline-flex w-fit items-center gap-1 text-xs font-medium text-primary hover:underline"
         >
-          Open in Users <ExternalLink className="size-3" aria-hidden />
+          {msg('Open in Users')} <ExternalLink className="size-3" aria-hidden />
         </Link>
       )}
     </section>
@@ -365,10 +371,15 @@ function ReviewPanel({ item, onClose }) {
         open={Boolean(item)}
         onClose={onClose}
         className="max-w-5xl"
-        title={item ? `Verification ${shortId(item.id)}` : 'Verification'}
+        title={
+          item ? msg('Verification {shortId}', { shortId: shortId(item.id) }) : msg('Verification')
+        }
         description={
           item
-            ? `${item.owner?.name ?? 'Owner'} · last sent ${formatDate(lastSent(item))}`
+            ? msg('{value} · last sent {date}', {
+                value: item.owner?.name ?? 'Owner',
+                date: formatDate(lastSent(item)),
+              })
             : undefined
         }
       >
@@ -379,38 +390,39 @@ function ReviewPanel({ item, onClose }) {
               <PartSection
                 item={item}
                 part="identity"
-                title="ID verification"
+                title={msg('ID verification')}
                 icon={IdCard}
                 onZoom={setZoomed}
                 docs={[
-                  { kind: 'nid_front', label: 'NID front', icon: IdCard },
-                  { kind: 'nid_back', label: 'NID back', icon: IdCard },
-                  { kind: 'selfie', label: 'Live selfie', icon: ScanFace },
+                  { kind: 'nid_front', label: msg('NID front'), icon: IdCard },
+                  { kind: 'nid_back', label: msg('NID back'), icon: IdCard },
+                  { kind: 'selfie', label: msg('Live selfie'), icon: ScanFace },
                 ]}
               >
                 {item.identity.livenessPrompt && (
                   <p className="rounded-lg bg-accent px-3 py-2 text-sm text-accent-foreground">
-                    Check the selfie shows: <strong>{item.identity.livenessPrompt}</strong>
+                    {msg('Check the selfie shows:')}{' '}
+                    <strong>{translateText(item.identity.livenessPrompt)}</strong>
                   </p>
                 )}
               </PartSection>
               <PartSection
                 item={item}
                 part="ownership"
-                title="Ownership proof"
+                title={msg('Ownership proof')}
                 icon={FileText}
                 onZoom={setZoomed}
                 docs={[
                   {
                     kind: 'ownership',
-                    label: OWNERSHIP_DOC_LABELS[item.ownership.docType] ?? 'Document',
+                    label: msg(OWNERSHIP_DOC_LABELS[item.ownership.docType]) ?? msg('Document'),
                     icon: FileText,
                   },
                 ]}
               >
                 {item.identity.status !== 'approved' && (
                   <p className="text-xs text-muted-foreground">
-                    Fully Verified also needs the ID approved.
+                    {msg('Fully Verified also needs the ID approved.')}
                   </p>
                 )}
               </PartSection>
@@ -448,15 +460,15 @@ function QueueRow({ item, onOpen }) {
       )}
     >
       <div className="min-w-0">
-        <p className="truncate font-medium">{item.owner?.name ?? 'Owner'}</p>
+        <p className="truncate font-medium">{item.owner?.name ?? msg('Owner')}</p>
         <p className="truncate text-xs text-muted-foreground">
-          {[item.owner?.phone, item.owner?.email].filter(Boolean).join(' · ') || 'No contact'}
+          {[item.owner?.phone, item.owner?.email].filter(Boolean).join(' · ') || msg('No contact')}
         </p>
         <p className="font-mono text-[11px] text-muted-foreground">{shortId(item.id)}</p>
       </div>
       <DocTypeBadges item={item} />
       <div className="text-xs text-muted-foreground">
-        <span className="md:hidden">Sent </span>
+        <span className="md:hidden">{msg('Sent')} </span>
         {formatDate(lastSent(item))}
       </div>
       <div className="flex flex-wrap items-center gap-1.5">
@@ -468,17 +480,17 @@ function QueueRow({ item, onOpen }) {
         onClick={() => onOpen(item.id)}
         className="md:justify-self-end"
       >
-        {status === 'pending' ? 'Review' : 'View Details'}
+        {status === 'pending' ? msg('Review') : msg('View Details')}
       </Button>
     </li>
   );
 }
 
 const TABS = [
-  { value: 'all', label: 'All' },
-  { value: 'pending', label: 'Pending' },
-  { value: 'approved', label: 'Approved' },
-  { value: 'rejected', label: 'Rejected' },
+  { value: 'all', label: msg('All') },
+  { value: 'pending', label: msg('Pending') },
+  { value: 'approved', label: msg('Approved') },
+  { value: 'rejected', label: msg('Rejected') },
 ];
 
 export default function AdminVerificationsPage() {
@@ -529,31 +541,37 @@ export default function AdminVerificationsPage() {
     <div className="grid gap-6">
       <AdminNav />
       <div>
-        <h1 className="text-xl font-semibold sm:text-2xl">Owner Verifications</h1>
+        <h1 className="text-xl font-semibold sm:text-2xl">{msg('Owner Verifications')}</h1>
         <p className="mt-1 text-sm text-muted-foreground">
-          Check each owner&apos;s NID, live selfie and ownership proof, then approve or reject.
-          Approving updates the badge on all their listings.
+          {msg(
+            "Check each owner's NID, live selfie and ownership proof, then approve or reject. Approving updates the badge on all their listings.",
+          )}
         </p>
       </div>
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <StatCard label="Total requests" value={counts.all} icon={Inbox} loading={isLoading} />
         <StatCard
-          label="Pending review"
+          label={msg('Total requests')}
+          value={counts.all}
+          icon={Inbox}
+          loading={isLoading}
+        />
+        <StatCard
+          label={msg('Pending review')}
           value={counts.pending}
           icon={Clock}
           tone="warning"
           loading={isLoading}
         />
         <StatCard
-          label="Approved / Verified"
+          label={msg('Approved / Verified')}
           value={counts.approved}
           icon={BadgeCheck}
           tone="success"
           loading={isLoading}
         />
         <StatCard
-          label="Rejected"
+          label={msg('Rejected')}
           value={counts.rejected}
           icon={ShieldX}
           tone="muted"
@@ -562,7 +580,11 @@ export default function AdminVerificationsPage() {
       </div>
 
       <section className="grid gap-3 rounded-2xl border bg-card p-3 shadow-soft sm:p-4 md:grid-cols-[auto_minmax(0,1fr)] md:items-center">
-        <div role="tablist" aria-label="Status" className="-mx-1 flex gap-1 overflow-x-auto px-1">
+        <div
+          role="tablist"
+          aria-label={msg('Status')}
+          className="-mx-1 flex gap-1 overflow-x-auto px-1"
+        >
           {TABS.map((t) => (
             <button
               key={t.value}
@@ -596,8 +618,8 @@ export default function AdminVerificationsPage() {
           />
           <Input
             type="search"
-            aria-label="Search verifications"
-            placeholder="Search owner name, phone, email or ID"
+            aria-label={msg('Search verifications')}
+            placeholder={msg('Search owner name, phone, email or ID')}
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             className="pl-9"
@@ -618,10 +640,10 @@ export default function AdminVerificationsPage() {
         className={cn('hidden px-4 text-xs font-medium text-muted-foreground md:grid', ROW_GRID)}
         aria-hidden
       >
-        <span>Owner</span>
-        <span>Documents</span>
-        <span>Sent</span>
-        <span>Status</span>
+        <span>{msg('Owner')}</span>
+        <span>{msg('Documents')}</span>
+        <span>{msg('Sent')}</span>
+        <span>{msg('Status')}</span>
         <span className="w-28" />
       </div>
 
@@ -637,24 +659,24 @@ export default function AdminVerificationsPage() {
           icon={q ? SearchX : BadgeCheck}
           title={
             q
-              ? 'No requests match your search'
+              ? msg('No requests match your search')
               : tab === 'pending'
-                ? 'No pending verification requests'
-                : 'Nothing here yet'
+                ? msg('No pending verification requests')
+                : msg('Nothing here yet')
           }
           action={
             q ? (
               <Button variant="outline" onClick={() => setSearch('')}>
-                Clear search
+                {msg('Clear search')}
               </Button>
             ) : null
           }
         >
           {q
-            ? 'Try a name, phone number, email or request ID.'
+            ? msg('Try a name, phone number, email or request ID.')
             : tab === 'pending'
-              ? 'You are all caught up. New owner submissions will appear here.'
-              : 'Requests will show here once owners send their documents.'}
+              ? msg('You are all caught up. New owner submissions will appear here.')
+              : msg('Requests will show here once owners send their documents.')}
         </EmptyState>
       )}
 

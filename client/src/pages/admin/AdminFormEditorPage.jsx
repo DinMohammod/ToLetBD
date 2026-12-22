@@ -21,15 +21,16 @@ import { priceUnitLabel, sectionLabel, t } from '@/lib/catalog';
 import { AdminNav } from './AdminNav';
 import { LoadingState } from '@/components/ui/feedback';
 import { formatDateTime } from '@/lib/formatters';
+import { msg } from '@/i18n';
 
 const TYPE_LABELS = {
-  text: 'Short text',
-  textarea: 'Long text',
-  number: 'Number',
-  select: 'One choice',
-  multiselect: 'Several choices',
-  boolean: 'Yes / no',
-  date: 'Date',
+  text: msg('Short text'),
+  textarea: msg('Long text'),
+  number: msg('Number'),
+  select: msg('One choice'),
+  multiselect: msg('Several choices'),
+  boolean: msg('Yes / no'),
+  date: msg('Date'),
 };
 const hasOptions = (type) => type === 'select' || type === 'multiselect';
 const slug = (s) =>
@@ -74,12 +75,12 @@ function OptionsEditor({ options = [], onChange, existingValues }) {
   const set = (i, patch) => onChange(options.map((o, j) => (j === i ? { ...o, ...patch } : o)));
   return (
     <div className="grid gap-2">
-      <span className="text-xs text-muted-foreground">Options</span>
+      <span className="text-xs text-muted-foreground">{msg('Options')}</span>
       {options.map((o, i) => (
         <div key={i} className="grid grid-cols-[1fr_1fr_auto] items-center gap-2">
           <Input
             className="h-9"
-            aria-label="Option label in English"
+            aria-label={msg('Option label in English')}
             value={o.label.en}
             onChange={(e) => {
               const en = e.target.value;
@@ -92,7 +93,7 @@ function OptionsEditor({ options = [], onChange, existingValues }) {
           />
           <Input
             className="h-9"
-            aria-label="Option label in Bangla"
+            aria-label={msg('Option label in Bangla')}
             placeholder="বাংলা"
             value={o.label.bn}
             onChange={(e) => set(i, { label: { ...o.label, bn: e.target.value } })}
@@ -101,7 +102,7 @@ function OptionsEditor({ options = [], onChange, existingValues }) {
             type="button"
             variant="ghost"
             size="icon"
-            aria-label={`Remove option ${o.label.en}`}
+            aria-label={msg('Remove option {en}', { en: o.label.en })}
             onClick={() => onChange(options.filter((_, j) => j !== i))}
           >
             <Trash2 className="size-4" />
@@ -115,7 +116,7 @@ function OptionsEditor({ options = [], onChange, existingValues }) {
         className="justify-self-start"
         onClick={() => onChange([...options, { value: '', label: { en: '', bn: '' } }])}
       >
-        <Plus /> Add option
+        <Plus /> {msg('Add option')}
       </Button>
     </div>
   );
@@ -129,8 +130,8 @@ function FieldCard({ field, index, count, onChange, onRemove, onMove, problem, e
         <code className="rounded bg-muted px-1.5 py-0.5 text-xs">{field.key}</code>
         <Badge variant="secondary">{TYPE_LABELS[field.type]}</Badge>
         {field.locked && (
-          <Badge variant="locked" title="Built-in field: can be relabeled, not removed">
-            <Lock aria-hidden /> Built-in
+          <Badge variant="locked" title={msg('Built-in field: can be relabeled, not removed')}>
+            <Lock aria-hidden /> {msg('Built-in')}
           </Badge>
         )}
         <div className="ml-auto flex gap-1">
@@ -138,7 +139,7 @@ function FieldCard({ field, index, count, onChange, onRemove, onMove, problem, e
             type="button"
             variant="ghost"
             size="icon"
-            aria-label="Move up"
+            aria-label={msg('Move up')}
             disabled={index === 0}
             onClick={() => onMove(-1)}
           >
@@ -148,7 +149,7 @@ function FieldCard({ field, index, count, onChange, onRemove, onMove, problem, e
             type="button"
             variant="ghost"
             size="icon"
-            aria-label="Move down"
+            aria-label={msg('Move down')}
             disabled={index === count - 1}
             onClick={() => onMove(1)}
           >
@@ -159,7 +160,7 @@ function FieldCard({ field, index, count, onChange, onRemove, onMove, problem, e
               type="button"
               variant="ghost"
               size="icon"
-              aria-label={`Remove ${field.label.en}`}
+              aria-label={msg('Remove {en}', { en: field.label.en })}
               onClick={onRemove}
             >
               <Trash2 className="size-4 text-destructive" />
@@ -170,18 +171,18 @@ function FieldCard({ field, index, count, onChange, onRemove, onMove, problem, e
 
       <div className="mt-3 grid gap-3 sm:grid-cols-2">
         <SmallInput
-          label="Label (English)"
+          label={msg('Label (English)')}
           value={field.label.en}
           onChange={(e) => set({ label: { ...field.label, en: e.target.value } })}
         />
         <SmallInput
-          label="Label (Bangla)"
+          label={msg('Label (Bangla)')}
           value={field.label.bn}
           onChange={(e) => set({ label: { ...field.label, bn: e.target.value } })}
         />
         <div className="grid gap-1.5">
           <Label htmlFor={`section-${field.key}`} className="text-xs text-muted-foreground">
-            Section
+            {msg('Section')}
           </Label>
           <NativeSelect
             id={`section-${field.key}`}
@@ -197,26 +198,26 @@ function FieldCard({ field, index, count, onChange, onRemove, onMove, problem, e
           </NativeSelect>
         </div>
         <SmallInput
-          label="Help text (optional)"
+          label={msg('Help text (optional)')}
           value={field.help || ''}
           onChange={(e) => set({ help: e.target.value })}
         />
         {field.type === 'number' && (
           <div className="grid grid-cols-3 gap-2 sm:col-span-2">
             <SmallInput
-              label="Minimum"
+              label={msg('Minimum')}
               inputMode="decimal"
               value={field.min ?? ''}
               onChange={(e) => set({ min: toNumber(e.target.value) })}
             />
             <SmallInput
-              label="Maximum"
+              label={msg('Maximum')}
               inputMode="decimal"
               value={field.max ?? ''}
               onChange={(e) => set({ max: toNumber(e.target.value) })}
             />
             <SmallInput
-              label="Unit"
+              label={msg('Unit')}
               value={field.unit || ''}
               onChange={(e) => set({ unit: e.target.value })}
             />
@@ -235,7 +236,7 @@ function FieldCard({ field, index, count, onChange, onRemove, onMove, problem, e
           {field.type !== 'boolean' && (
             <CheckboxField
               id={`req-${field.key}`}
-              label={field.locked ? 'Required (built-in)' : 'Required'}
+              label={field.locked ? msg('Required (built-in)') : msg('Required')}
               checked={field.required}
               disabled={field.locked}
               onChange={(e) => set({ required: e.target.checked })}
@@ -244,7 +245,7 @@ function FieldCard({ field, index, count, onChange, onRemove, onMove, problem, e
           {field.type === 'number' && (
             <CheckboxField
               id={`int-${field.key}`}
-              label="Whole numbers only"
+              label={msg('Whole numbers only')}
               checked={Boolean(field.integer)}
               onChange={(e) => set({ integer: e.target.checked })}
             />
@@ -272,13 +273,13 @@ function AddFieldForm({ existingKeys, onAdd }) {
       ...(hasOptions(type)
         ? {
             options: [
-              { value: 'option_1', label: { en: 'Option 1', bn: '' } },
-              { value: 'option_2', label: { en: 'Option 2', bn: '' } },
+              { value: 'option_1', label: { en: msg('Option 1'), bn: '' } },
+              { value: 'option_2', label: { en: msg('Option 2'), bn: '' } },
             ],
           }
         : {}),
     };
-    if (existingKeys.has(key)) return setError('A field with this name already exists');
+    if (existingKeys.has(key)) return setError(msg('A field with this name already exists'));
     const r = fieldDefinitionSchema.safeParse(draft);
     if (!r.success) return setError(r.error.issues[0].message);
     setError('');
@@ -288,17 +289,17 @@ function AddFieldForm({ existingKeys, onAdd }) {
 
   return (
     <div className="rounded-xl border border-dashed p-4">
-      <h3 className="font-medium">Add a field</h3>
+      <h3 className="font-medium">{msg('Add a field')}</h3>
       <div className="mt-3 grid gap-3 sm:grid-cols-[1fr_12rem_auto] sm:items-end">
         <SmallInput
-          label="Label (English)"
+          label={msg('Label (English)')}
           value={label}
           onChange={(e) => setLabel(e.target.value)}
-          placeholder="For example: Generator backup hours"
+          placeholder={msg('For example: Generator backup hours')}
         />
         <div className="grid gap-1.5">
           <Label htmlFor="new-field-type" className="text-xs text-muted-foreground">
-            Type
+            {msg('Type')}
           </Label>
           <NativeSelect
             id="new-field-type"
@@ -314,10 +315,10 @@ function AddFieldForm({ existingKeys, onAdd }) {
           </NativeSelect>
         </div>
         <Button type="button" onClick={add} disabled={!label.trim()} className="w-full sm:w-auto">
-          <Plus /> Add
+          <Plus /> {msg('Add')}
         </Button>
       </div>
-      {key && <p className="mt-2 text-xs text-muted-foreground">Key: {key}</p>}
+      {key && <p className="mt-2 text-xs text-muted-foreground">{msg('Key: {key}', { key })}</p>}
       {error && <p className="mt-2 text-sm text-destructive">{error}</p>}
     </div>
   );
@@ -334,7 +335,7 @@ function PriceUnitsCard({ subKey, initial }) {
         body: { priceUnits: units },
       }),
     onSuccess: () => {
-      setMsg({ ok: true, text: 'Saved.' });
+      setMsg({ ok: true, text: msg('Saved.') });
       queryClient.invalidateQueries({ queryKey: ['admin-catalog'] });
       queryClient.invalidateQueries({ queryKey: ['catalog'] });
     },
@@ -343,7 +344,7 @@ function PriceUnitsCard({ subKey, initial }) {
   return (
     <section className="rounded-xl border p-4" aria-labelledby="units-title">
       <h2 id="units-title" className="font-semibold">
-        How rent is charged
+        {msg('How rent is charged')}
       </h2>
       <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-2">
         {PRICE_UNIT_KEYS.map((u) => (
@@ -360,7 +361,7 @@ function PriceUnitsCard({ subKey, initial }) {
       </div>
       <div className="mt-3 flex items-center gap-3">
         <Button size="sm" variant="outline" disabled={save.isPending} onClick={() => save.mutate()}>
-          Save
+          {msg('Save')}
         </Button>
         {msg && (
           <span className={msg.ok ? 'text-sm text-success' : 'text-sm text-destructive'}>
@@ -420,7 +421,7 @@ function Editor({ data, subKey, onSaved }) {
       return;
     }
     if (note.trim().length < 3) {
-      setProblems([{ path: 'note', message: 'Say briefly what changed' }]);
+      setProblems([{ path: 'note', message: msg('Say briefly what changed') }]);
       return;
     }
     save.mutate(r.data);
@@ -468,19 +469,21 @@ function Editor({ data, subKey, onSaved }) {
           ))}
           {problems.length > 0 && generalProblems.length === 0 && (
             <Alert variant="destructive">
-              Some fields need attention. Check the messages above.
+              {msg('Some fields need attention. Check the messages above.')}
             </Alert>
           )}
           <div className="flex flex-col gap-2 sm:flex-row">
             <Input
-              aria-label="What changed"
-              placeholder="What changed? For example: added generator hours"
+              aria-label={msg('What changed')}
+              placeholder={msg('What changed? For example: added generator hours')}
               value={note}
               onChange={(e) => setNote(e.target.value)}
               maxLength={300}
             />
             <Button type="submit" disabled={!dirty || save.isPending} className="w-full sm:w-auto">
-              {save.isPending ? 'Saving...' : `Save as version ${data.version + 1}`}
+              {save.isPending
+                ? msg('Saving...')
+                : msg('Save as version {value}', { value: data.version + 1 })}
             </Button>
           </div>
         </div>
@@ -490,7 +493,7 @@ function Editor({ data, subKey, onSaved }) {
         <PriceUnitsCard subKey={subKey} initial={data.subcategory.priceUnits} />
         <section className="rounded-xl border p-4" aria-labelledby="history-title">
           <h2 id="history-title" className="flex items-center gap-2 font-semibold">
-            <History className="size-4" aria-hidden /> Versions
+            <History className="size-4" aria-hidden /> {msg('Versions')}
           </h2>
           <ol className="mt-3 grid gap-2 text-sm">
             {versions.data?.items.map((v) => (
@@ -528,23 +531,29 @@ export default function AdminFormEditorPage() {
         to="/admin/catalog"
         className="flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground"
       >
-        <ArrowLeft className="size-4" aria-hidden /> All categories
+        <ArrowLeft className="size-4" aria-hidden /> {msg('All categories')}
       </Link>
       {isLoading && <LoadingState />}
       {error && <Alert variant="destructive">{error.message}</Alert>}
       {data && (
         <>
           <div>
-            <h1 className="text-xl font-semibold sm:text-2xl">{t(data.subcategory.name)} form</h1>
+            <h1 className="text-xl font-semibold sm:text-2xl">
+              {msg('{t} form', { t: t(data.subcategory.name) })}
+            </h1>
             <p className="mt-1 text-sm text-muted-foreground">
-              Current version {data.version}. Built-in fields can be relabeled but not removed.
-              Fields for address, phone, map location or ID are never allowed: the platform keeps
-              those locked.
+              {msg(
+                'Current version {version}. Built-in fields can be relabeled but not removed. Fields for address, phone, map location or ID are never allowed: the platform keeps those locked.',
+                { version: data.version },
+              )}
             </p>
           </div>
           {savedVersion === data.version && (
             <Alert variant="success" role="status">
-              Saved as version {data.version}. New listings use it; existing listings keep theirs.
+              {msg(
+                'Saved as version {version}. New listings use it; existing listings keep theirs.',
+                { version: data.version },
+              )}
             </Alert>
           )}
           {/* key resets the editor after a save moves to a new version */}

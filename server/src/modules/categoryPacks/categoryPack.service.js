@@ -23,6 +23,8 @@ async function typeNames() {
   return new Map(subs.map((s) => [s.key, s]));
 }
 const labelOf = (types, slug) => types.get(slug)?.name?.en ?? slug;
+/** The property type's { en, bn } name, so the app can show it in the chosen language. */
+const nameOf = (types, slug) => types.get(slug)?.name ?? null;
 
 /** Copies the packs from @pp/shared on first start, named after each property type. */
 export async function ensurePacksSeeded() {
@@ -59,6 +61,7 @@ export async function listPackPlans() {
       return {
         categorySlug: p.categorySlug,
         categoryLabel: labelOf(types, p.categorySlug),
+        categoryName: nameOf(types, p.categorySlug),
         group: types.get(p.categorySlug)?.categoryKey ?? 'other',
         name: p.name,
         priceBdt: p.priceBdt,
@@ -271,6 +274,7 @@ const packView = (p, types, now) => {
     name: p.name,
     categorySlug: p.categorySlug,
     categoryLabel: labelOf(types, p.categorySlug),
+    categoryName: nameOf(types, p.categorySlug),
     unlockLimit: p.unlockLimit,
     usedUnlocks: p.usedUnlocks,
     remainingUnlocks: status === 'active' ? p.unlockLimit - p.usedUnlocks : 0,
@@ -311,6 +315,7 @@ export async function getUserDashboard(user) {
           title: l?.title ?? 'Listing no longer available',
           categorySlug: slug,
           categoryLabel: slug ? labelOf(types, slug) : null,
+          categoryName: slug ? nameOf(types, slug) : null,
           location: l ? await describeLocation(l.location?.key) : [],
           availability: l?.availability ?? null,
           cover: l?.photos?.[0]?.thumbUrl ?? null,
@@ -377,6 +382,7 @@ export async function adminListPacks() {
     .map((p) => ({
       categorySlug: p.categorySlug,
       categoryLabel: labelOf(types, p.categorySlug),
+      categoryName: nameOf(types, p.categorySlug),
       group: types.get(p.categorySlug)?.categoryKey ?? 'other',
       name: p.name,
       priceBdt: p.priceBdt,

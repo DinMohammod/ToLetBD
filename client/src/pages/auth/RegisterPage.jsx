@@ -8,7 +8,7 @@ import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { api, applyFieldErrors } from '@/lib/api';
 import { cn } from '@/lib/utils';
-import { useI18n } from '@/i18n';
+import { useI18n, msg } from '@/i18n';
 
 const ACCOUNT_TYPES = [
   {
@@ -95,7 +95,7 @@ export default function RegisterPage() {
           id="name"
           label={t('auth.fullName')}
           autoComplete="name"
-          placeholder="e.g. Rahim Ahmed"
+          placeholder={msg('e.g. Rahim Ahmed')}
           registration={register('name')}
           error={errors.name?.message}
         />
@@ -104,7 +104,7 @@ export default function RegisterPage() {
           label={t('auth.email')}
           type="email"
           autoComplete="email"
-          placeholder="e.g. name@example.com"
+          placeholder={msg('e.g. name@example.com')}
           hint={t('auth.emailHint')}
           registration={register('email')}
           error={errors.email?.message}
@@ -115,7 +115,7 @@ export default function RegisterPage() {
           type="tel"
           inputMode="tel"
           autoComplete="tel"
-          placeholder="e.g. 017XXXXXXXX"
+          placeholder={msg('e.g. 017XXXXXXXX')}
           hint={t('auth.mobileHint')}
           registration={register('phone')}
           error={errors.phone?.message}
@@ -125,7 +125,7 @@ export default function RegisterPage() {
           label={t('auth.password')}
           type="password"
           autoComplete="new-password"
-          placeholder="e.g. ToLet@2026"
+          placeholder={msg('e.g. ToLet@2026')}
           hint={t('auth.passwordHint')}
           registration={register('password')}
           error={errors.password?.message}

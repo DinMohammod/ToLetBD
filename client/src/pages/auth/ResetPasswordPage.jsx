@@ -10,6 +10,7 @@ import { Button } from '@/components/ui/button';
 import { api, applyFieldErrors } from '@/lib/api';
 import { CodeStatus } from './CodeStatus';
 import { CODE_EXPIRES_SECONDS, RESEND_COOLDOWN_SECONDS, useCooldown } from './useCooldown';
+import { msg } from '@/i18n';
 
 export default function ResetPasswordPage() {
   const location = useLocation();
@@ -47,7 +48,7 @@ export default function ResetPasswordPage() {
       setCooldown(v.cooldownSeconds ?? RESEND_COOLDOWN_SECONDS);
       setExpiresIn(v.expiresInSeconds ?? CODE_EXPIRES_SECONDS);
       setDevCode(v.devCode || '');
-      setInfo('If an account uses this email, a new code is on its way.');
+      setInfo(msg('If an account uses this email, a new code is on its way.'));
     } catch (err) {
       setError('root', { message: err.message });
     } finally {
@@ -58,7 +59,10 @@ export default function ResetPasswordPage() {
   const onSubmit = async (values) => {
     try {
       await api('/auth/password/reset', { method: 'POST', body: values, auth: false });
-      navigate('/login', { replace: true, state: { notice: 'Password updated. Please sign in.' } });
+      navigate('/login', {
+        replace: true,
+        state: { notice: msg('Password updated. Please sign in.') },
+      });
     } catch (err) {
       if (!applyFieldErrors(err, setError)) setError('root', { message: err.message });
     }
@@ -66,18 +70,20 @@ export default function ResetPasswordPage() {
 
   return (
     <AuthCard
-      title="Choose a new password"
-      description={`If ${email} belongs to an account, we emailed it a 6-digit reset code.`}
+      title={msg('Choose a new password')}
+      description={msg('If {email} belongs to an account, we emailed it a 6-digit reset code.', {
+        email,
+      })}
     >
       <form onSubmit={handleSubmit(onSubmit)} className="grid gap-4" noValidate>
         {info && <Alert variant="success">{info}</Alert>}
         {errors.root && <Alert variant="destructive">{errors.root.message}</Alert>}
         <FormField
           id="code"
-          label="Reset code"
+          label={msg('Reset code')}
           inputMode="numeric"
           autoComplete="one-time-code"
-          placeholder="6-digit code"
+          placeholder={msg('6-digit code')}
           maxLength={6}
           registration={register('code')}
           error={errors.code?.message}
@@ -85,16 +91,16 @@ export default function ResetPasswordPage() {
         <CodeStatus expiresIn={expiresIn} devCode={devCode} />
         <FormField
           id="newPassword"
-          label="New password"
+          label={msg('New password')}
           type="password"
           autoComplete="new-password"
-          placeholder="e.g. ToLet@2026"
-          hint="At least 8 characters, with a letter and a number."
+          placeholder={msg('e.g. ToLet@2026')}
+          hint={msg('At least 8 characters, with a letter and a number.')}
           registration={register('newPassword')}
           error={errors.newPassword?.message}
         />
         <Button type="submit" disabled={isSubmitting}>
-          {isSubmitting ? 'Saving...' : 'Save new password'}
+          {isSubmitting ? msg('Saving...') : msg('Save new password')}
         </Button>
         <Button
           type="button"
@@ -103,10 +109,10 @@ export default function ResetPasswordPage() {
           disabled={resending || cooldown > 0}
         >
           {resending
-            ? 'Sending...'
+            ? msg('Sending...')
             : cooldown > 0
-              ? `Send a new code in ${cooldown}s`
-              : 'Send a new code'}
+              ? msg('Send a new code in {cooldown}s', { cooldown })
+              : msg('Send a new code')}
         </Button>
       </form>
     </AuthCard>

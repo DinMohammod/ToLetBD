@@ -10,6 +10,7 @@ import { NativeSelect } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
 import { sectionLabel, t } from '@/lib/catalog';
 import { cn } from '@/lib/utils';
+import { msg, translateText } from '@/i18n';
 
 const WIDE_TYPES = new Set(['textarea', 'multiselect']);
 
@@ -31,7 +32,7 @@ function FieldInput({ field, register, error }) {
     case 'select':
       return (
         <NativeSelect {...common} {...register(field.key)}>
-          <option value="">Choose...</option>
+          <option value="">{msg('Choose...')}</option>
           {field.options.map((o) => (
             <option key={o.value} value={o.value}>
               {t(o.label)}
@@ -58,7 +59,7 @@ function FieldInput({ field, register, error }) {
         </div>
       );
     case 'boolean':
-      return <CheckboxField id={id} label="Yes" {...register(field.key)} />;
+      return <CheckboxField id={id} label={msg('Yes')} {...register(field.key)} />;
     case 'number':
       return (
         <div className="relative">
@@ -70,7 +71,7 @@ function FieldInput({ field, register, error }) {
           />
           {field.unit && (
             <span className="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-sm text-muted-foreground">
-              {field.unit}
+              {msg(field.unit)}
             </span>
           )}
         </div>
@@ -149,7 +150,7 @@ export function DynamicForm({ fields, onSubmit, submitLabel = 'Save', defaultVal
                     </p>
                   ) : field.help ? (
                     <p id={`${id}-help`} className="text-xs text-muted-foreground">
-                      {field.help}
+                      {translateText(field.help)}
                     </p>
                   ) : null}
                 </div>
@@ -170,7 +171,7 @@ export function DynamicForm({ fields, onSubmit, submitLabel = 'Save', defaultVal
 
 function RequiredMark() {
   return (
-    <span className="text-destructive" aria-label="required">
+    <span className="text-destructive" aria-label={msg('required')}>
       {' '}
       *
     </span>

@@ -7,6 +7,7 @@ import { FormField } from '@/components/FormField';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { api, applyFieldErrors } from '@/lib/api';
+import { msg } from '@/i18n';
 
 export default function ForgotPasswordPage() {
   const navigate = useNavigate();
@@ -32,11 +33,13 @@ export default function ForgotPasswordPage() {
 
   return (
     <AuthCard
-      title="Reset your password"
-      description="Enter your account's email address. If it is registered, we will email you a reset code."
+      title={msg('Reset your password')}
+      description={msg(
+        "Enter your account's email address. If it is registered, we will email you a reset code.",
+      )}
       footer={
         <Link to="/login" className="text-primary hover:underline">
-          Back to sign in
+          {msg('Back to sign in')}
         </Link>
       }
     >
@@ -44,7 +47,7 @@ export default function ForgotPasswordPage() {
         {errors.root && <Alert variant="destructive">{errors.root.message}</Alert>}
         <FormField
           id="email"
-          label="Email address"
+          label={msg('Email address')}
           type="email"
           autoComplete="email"
           placeholder="name@example.com"
@@ -52,7 +55,7 @@ export default function ForgotPasswordPage() {
           error={errors.email?.message}
         />
         <Button type="submit" disabled={isSubmitting}>
-          {isSubmitting ? 'Sending...' : 'Send reset code'}
+          {isSubmitting ? msg('Sending...') : msg('Send reset code')}
         </Button>
       </form>
     </AuthCard>

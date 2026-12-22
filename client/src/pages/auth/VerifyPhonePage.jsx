@@ -10,6 +10,7 @@ import { Button } from '@/components/ui/button';
 import { homePathFor, useAuth } from '@/auth/context';
 import { api, applyFieldErrors } from '@/lib/api';
 import { useCooldown } from './useCooldown';
+import { msg } from '@/i18n';
 
 export default function VerifyPhonePage() {
   const location = useLocation();
@@ -18,7 +19,7 @@ export default function VerifyPhonePage() {
   const phone = location.state?.phone;
   const [cooldown, setCooldown] = useCooldown(location.state?.justSent ? 60 : 0);
   const [info, setInfo] = useState(
-    location.state?.justSent ? 'We sent a 6-digit code by SMS.' : '',
+    location.state?.justSent ? msg('We sent a 6-digit code by SMS.') : '',
   );
   const {
     register,
@@ -37,7 +38,7 @@ export default function VerifyPhonePage() {
         auth: false,
       });
       setCooldown(data.otp?.cooldownSeconds ?? 60);
-      setInfo('A new code is on its way.');
+      setInfo(msg('A new code is on its way.'));
     } catch (err) {
       setError('root', { message: err.message });
     }
@@ -63,13 +64,16 @@ export default function VerifyPhonePage() {
   };
 
   return (
-    <AuthCard title="Verify your phone" description={`Enter the code sent to ${maskPhone(phone)}.`}>
+    <AuthCard
+      title={msg('Verify your phone')}
+      description={msg('Enter the code sent to {maskPhone}.', { maskPhone: maskPhone(phone) })}
+    >
       <form onSubmit={handleSubmit(onSubmit)} className="grid gap-4" noValidate>
         {info && <Alert>{info}</Alert>}
         {errors.root && <Alert variant="destructive">{errors.root.message}</Alert>}
         <FormField
           id="code"
-          label="Verification code"
+          label={msg('Verification code')}
           inputMode="numeric"
           autoComplete="one-time-code"
           maxLength={6}
@@ -77,10 +81,12 @@ export default function VerifyPhonePage() {
           error={errors.code?.message}
         />
         <Button type="submit" disabled={isSubmitting}>
-          {isSubmitting ? 'Verifying...' : 'Verify'}
+          {isSubmitting ? msg('Verifying...') : msg('Verify')}
         </Button>
         <Button type="button" variant="outline" onClick={resend} disabled={cooldown > 0}>
-          {cooldown > 0 ? `Send a new code in ${cooldown}s` : 'Send a new code'}
+          {cooldown > 0
+            ? msg('Send a new code in {cooldown}s', { cooldown })
+            : msg('Send a new code')}
         </Button>
       </form>
     </AuthCard>

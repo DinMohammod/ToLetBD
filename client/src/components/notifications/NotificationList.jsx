@@ -1,6 +1,7 @@
 import { CalendarCheck, Flag, Inbox } from 'lucide-react';
 import { useNavigate } from 'react-router';
 import { timeAgo } from '@/lib/formatters';
+import { translateText, msg } from '@/i18n';
 import { useMarkRead } from '@/lib/notifications';
 import { scrollToLinkHash } from '@/lib/scroll';
 import { cn } from '@/lib/utils';
@@ -50,10 +51,13 @@ export function NotificationList({ items, onNavigate, compact = false }) {
                   <span
                     className={cn('truncate text-sm', n.isRead ? 'font-medium' : 'font-semibold')}
                   >
-                    {n.title}
+                    {translateText(n.title)}
                   </span>
                   {!n.isRead && (
-                    <span className="size-2 shrink-0 rounded-full bg-primary" aria-label="Unread" />
+                    <span
+                      className="size-2 shrink-0 rounded-full bg-primary"
+                      aria-label={msg('Unread')}
+                    />
                   )}
                 </span>
                 {n.message && (
@@ -63,7 +67,7 @@ export function NotificationList({ items, onNavigate, compact = false }) {
                       compact ? 'line-clamp-2' : 'whitespace-pre-line',
                     )}
                   >
-                    {n.message}
+                    {translateText(n.message)}
                   </span>
                 )}
                 <span className="text-xs text-muted-foreground">{timeAgo(n.createdAt)}</span>

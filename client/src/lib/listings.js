@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { AVAILABILITY_LABELS, LISTING_STATUS_LABELS } from '@pp/shared';
 import { api } from '@/lib/api';
-import { pickLabel, tr } from '@/i18n';
+import { pickLabel, tr, msg } from '@/i18n';
 import { priceUnitLabel, t } from '@/lib/catalog';
 import { formatBdt } from '@/lib/formatters';
 
@@ -36,10 +36,10 @@ export const placeName = (location = []) =>
     .join(', ');
 
 export const MISSING_LABELS = {
-  basics: 'Title, rent and details',
-  location: 'Area',
-  photos: 'At least one photo',
-  contact: 'Contact numbers, address and map pin',
+  basics: msg('Title, rent and details'),
+  location: msg('Area'),
+  photos: msg('At least one photo'),
+  contact: msg('Contact numbers, address and map pin'),
 };
 
 export function useLocations(parent, { enabled = true } = {}) {

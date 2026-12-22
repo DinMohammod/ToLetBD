@@ -15,6 +15,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { api } from '@/lib/api';
 import { ComplaintAttachment } from '@/components/trust/ComplaintAttachment';
 import { formatDate } from '@/lib/formatters';
+import { msg } from '@/i18n';
 
 const STATUS_BADGE = {
   open: 'danger',
@@ -24,10 +25,10 @@ const STATUS_BADGE = {
 };
 
 const STATUS_LABEL = {
-  open: 'Pending',
-  investigating: 'In Review',
-  resolved: 'Resolved',
-  dismissed: 'Rejected',
+  open: msg('Pending'),
+  investigating: msg('In Review'),
+  resolved: msg('Resolved'),
+  dismissed: msg('Rejected'),
 };
 
 const ATTACHMENT_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
@@ -68,7 +69,7 @@ export default function ComplaintsPage() {
       if (fileRef.current) fileRef.current.value = '';
       setFeedback({
         ok: true,
-        text: 'Your complaint has been submitted. Our team will review it.',
+        text: msg('Your complaint has been submitted. Our team will review it.'),
       });
       queryClient.invalidateQueries({ queryKey: ['my-complaints'] });
     },
@@ -79,12 +80,12 @@ export default function ComplaintsPage() {
     const file = e.target.files?.[0];
     if (!file) return;
     if (!ATTACHMENT_TYPES.includes(file.type)) {
-      setFeedback({ ok: false, text: 'Choose a JPG, PNG or WebP screenshot.' });
+      setFeedback({ ok: false, text: msg('Choose a JPG, PNG or WebP screenshot.') });
       e.target.value = '';
       return;
     }
     if (file.size > ATTACHMENT_MAX_BYTES) {
-      setFeedback({ ok: false, text: 'Attachment must be under 5 MB.' });
+      setFeedback({ ok: false, text: msg('Attachment must be under 5 MB.') });
       e.target.value = '';
       return;
     }
@@ -95,16 +96,18 @@ export default function ComplaintsPage() {
   return (
     <div className="mx-auto grid max-w-3xl gap-6">
       <div>
-        <h1 className="text-xl font-semibold sm:text-2xl">Report / Complaint Box</h1>
+        <h1 className="text-xl font-semibold sm:text-2xl">{msg('Report / Complaint Box')}</h1>
         <p className="mt-1 text-sm text-muted-foreground">
-          Report a fake listing, payment issue, misbehavior or technical bug. Admins respond here.
+          {msg(
+            'Report a fake listing, payment issue, misbehavior or technical bug. Admins respond here.',
+          )}
         </p>
       </div>
 
       <Card>
         <CardHeader>
-          <CardTitle>Submit a complaint</CardTitle>
-          <CardDescription>Share the details and an optional screenshot.</CardDescription>
+          <CardTitle>{msg('Submit a complaint')}</CardTitle>
+          <CardDescription>{msg('Share the details and an optional screenshot.')}</CardDescription>
         </CardHeader>
         <CardContent>
           <form
@@ -120,7 +123,7 @@ export default function ComplaintsPage() {
             )}
             <div className="grid gap-4 sm:grid-cols-2">
               <div className="grid gap-1.5">
-                <Label htmlFor="complaint-reason">Category</Label>
+                <Label htmlFor="complaint-reason">{msg('Category')}</Label>
                 <NativeSelect
                   id="complaint-reason"
                   value={reason}
@@ -128,17 +131,17 @@ export default function ComplaintsPage() {
                 >
                   {COMPLAINT_REASON_VALUES.map((r) => (
                     <option key={r} value={r}>
-                      {COMPLAINT_REASON_LABELS[r]}
+                      {msg(COMPLAINT_REASON_LABELS[r])}
                     </option>
                   ))}
                 </NativeSelect>
               </div>
               <div className="grid gap-1.5">
-                <Label htmlFor="complaint-subject">Subject</Label>
+                <Label htmlFor="complaint-subject">{msg('Subject')}</Label>
                 <Input
                   id="complaint-subject"
                   maxLength={120}
-                  placeholder="Short summary of the issue"
+                  placeholder={msg('Short summary of the issue')}
                   value={subject}
                   onChange={(e) => setSubject(e.target.value)}
                   required
@@ -147,12 +150,12 @@ export default function ComplaintsPage() {
             </div>
 
             <div className="grid gap-1.5">
-              <Label htmlFor="complaint-details">Description</Label>
+              <Label htmlFor="complaint-details">{msg('Description')}</Label>
               <Textarea
                 id="complaint-details"
                 rows={4}
                 maxLength={1000}
-                placeholder="Describe what happened (at least 10 characters)"
+                placeholder={msg('Describe what happened (at least 10 characters)')}
                 value={details}
                 onChange={(e) => setDetails(e.target.value)}
                 required
@@ -160,7 +163,7 @@ export default function ComplaintsPage() {
             </div>
 
             <div className="grid gap-1.5">
-              <Label htmlFor="complaint-attachment">Screenshot (optional)</Label>
+              <Label htmlFor="complaint-attachment">{msg('Screenshot (optional)')}</Label>
               <div className="flex flex-wrap items-center gap-2">
                 <input
                   ref={fileRef}
@@ -176,14 +179,15 @@ export default function ComplaintsPage() {
                   size="sm"
                   onClick={() => fileRef.current?.click()}
                 >
-                  <Paperclip aria-hidden /> {attachment ? 'Change image' : 'Attach screenshot'}
+                  <Paperclip aria-hidden />{' '}
+                  {attachment ? msg('Change image') : msg('Attach screenshot')}
                 </Button>
                 {attachment && (
                   <span className="inline-flex items-center gap-1.5 rounded-lg border bg-muted/40 px-2.5 py-1 text-xs">
                     <span className="max-w-48 truncate">{attachment.name}</span>
                     <button
                       type="button"
-                      aria-label="Remove attachment"
+                      aria-label={msg('Remove attachment')}
                       className="text-muted-foreground hover:text-foreground"
                       onClick={() => {
                         setAttachment(null);
@@ -195,7 +199,7 @@ export default function ComplaintsPage() {
                   </span>
                 )}
               </div>
-              <p className="text-xs text-muted-foreground">JPG, PNG or WebP, max 5 MB.</p>
+              <p className="text-xs text-muted-foreground">{msg('JPG, PNG or WebP, max 5 MB.')}</p>
             </div>
 
             <div>
@@ -205,7 +209,7 @@ export default function ComplaintsPage() {
                   submit.isPending || subject.trim().length < 3 || details.trim().length < 10
                 }
               >
-                {submit.isPending ? 'Submitting...' : 'Submit complaint'}
+                {submit.isPending ? msg('Submitting...') : msg('Submit complaint')}
               </Button>
             </div>
           </form>
@@ -213,12 +217,12 @@ export default function ComplaintsPage() {
       </Card>
 
       <section className="grid gap-3">
-        <h2 className="text-lg font-semibold">My submitted complaints</h2>
+        <h2 className="text-lg font-semibold">{msg('My submitted complaints')}</h2>
         {error && <Alert variant="destructive">{error.message}</Alert>}
         {isLoading && <LoadingState className="justify-start py-4" />}
         {!isLoading && !error && items.length === 0 && (
           <p className="rounded-2xl border border-dashed bg-card/60 p-6 text-center text-sm text-muted-foreground">
-            You have not submitted any complaints yet.
+            {msg('You have not submitted any complaints yet.')}
           </p>
         )}
         {items.length > 0 && (
@@ -230,9 +234,12 @@ export default function ComplaintsPage() {
               >
                 <div className="flex flex-wrap items-start justify-between gap-2">
                   <div className="min-w-0">
-                    <p className="font-semibold">{c.subject || c.listing?.title || 'Complaint'}</p>
+                    <p className="font-semibold">
+                      {c.subject || c.listing?.title || msg('Complaint')}
+                    </p>
                     <p className="text-xs text-muted-foreground">
-                      {COMPLAINT_REASON_LABELS[c.reason] || c.reason} · {formatDate(c.createdAt)}
+                      {msg(COMPLAINT_REASON_LABELS[c.reason]) || c.reason} ·{' '}
+                      {formatDate(c.createdAt)}
                       {c.listing && (
                         <>
                           {' · '}
@@ -240,7 +247,7 @@ export default function ComplaintsPage() {
                             to={`/listings/${c.listing.id}`}
                             className="text-primary hover:underline"
                           >
-                            View listing
+                            {msg('View listing')}
                           </Link>
                         </>
                       )}
@@ -254,13 +261,13 @@ export default function ComplaintsPage() {
                 {c.hasAttachment && (
                   <ComplaintAttachment
                     path={`/complaints/${c.id}/attachment`}
-                    label="Attachment"
+                    label={msg('Attachment')}
                     loadOnClick
                   />
                 )}
                 {c.resolutionNote && (
                   <p className="rounded-lg border bg-muted/30 p-2.5 text-xs">
-                    <span className="font-semibold">Admin reply: </span>
+                    <span className="font-semibold">{msg('Admin reply:')} </span>
                     {c.resolutionNote}
                   </p>
                 )}

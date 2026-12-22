@@ -12,6 +12,7 @@ import { api } from '@/lib/api';
 import { useMySubscription } from '@/lib/subscriptions';
 import { cn } from '@/lib/utils';
 import { formatBdt, formatDate } from '@/lib/formatters';
+import { msg } from '@/i18n';
 
 /** Taka amount; unlike formatBdt, 0 reads as ৳0, not Free. */
 
@@ -42,16 +43,16 @@ function Switch({ checked, onChange, disabled, label }) {
 
 function CreditHistory({ history }) {
   if (!history.length)
-    return <p className="text-sm text-muted-foreground">No credit activity yet.</p>;
+    return <p className="text-sm text-muted-foreground">{msg('No credit activity yet.')}</p>;
   return (
     <div className="overflow-x-auto rounded-xl border">
       <table className="w-full min-w-[34rem] text-sm">
         <thead className="bg-muted/50 text-left text-xs text-muted-foreground">
           <tr>
-            <th className="px-3 py-2 font-medium">Date</th>
-            <th className="px-3 py-2 font-medium">Activity</th>
-            <th className="px-3 py-2 text-right font-medium">Credit</th>
-            <th className="px-3 py-2 text-right font-medium">Balance</th>
+            <th className="px-3 py-2 font-medium">{msg('Date')}</th>
+            <th className="px-3 py-2 font-medium">{msg('Activity')}</th>
+            <th className="px-3 py-2 text-right font-medium">{msg('Credit')}</th>
+            <th className="px-3 py-2 text-right font-medium">{msg('Balance')}</th>
           </tr>
         </thead>
         <tbody>
@@ -114,7 +115,7 @@ export function CreditWallet() {
       api('/subscriptions/auto-renew', { method: 'PATCH', body: { autoRenew } }),
     onSuccess: (res) => {
       queryClient.setQueryData(['my-subscription'], res);
-      toast(res.subscription?.autoRenew ? 'Auto-renewal is on.' : 'Auto-renewal is off.');
+      toast(res.subscription?.autoRenew ? msg('Auto-renewal is on.') : msg('Auto-renewal is off.'));
     },
     onError: (err) => toast(err.message, { variant: 'error' }),
   });
@@ -139,41 +140,46 @@ export function CreditWallet() {
           </span>
           <div>
             <h2 id="wallet-title" className="text-lg font-semibold">
-              Unlock credit
+              {msg('Unlock credit')}
             </h2>
             <p className="text-sm text-muted-foreground">
-              Monthly plans give credit you spend on unlocking contacts.
+              {msg('Monthly plans give credit you spend on unlocking contacts.')}
             </p>
           </div>
         </div>
         <Button asChild variant={sub ? 'outline' : 'default'} size="sm">
-          <Link to="/subscriptions">See category packs</Link>
+          <Link to="/subscriptions">{msg('See category packs')}</Link>
         </Button>
       </div>
 
       {payment === 'success' && (
-        <Alert variant="success">Payment confirmed. Your plan is active.</Alert>
+        <Alert variant="success">{msg('Payment confirmed. Your plan is active.')}</Alert>
       )}
       {payment === 'failed' && (
-        <Alert variant="destructive">The plan payment failed. No credit was added.</Alert>
+        <Alert variant="destructive">{msg('The plan payment failed. No credit was added.')}</Alert>
       )}
-      {payment === 'cancelled' && <Alert>The plan payment was cancelled.</Alert>}
+      {payment === 'cancelled' && <Alert>{msg('The plan payment was cancelled.')}</Alert>}
 
       {isLoading && <LoadingState className="justify-start py-2" />}
       {error && <Alert variant="destructive">{error.message}</Alert>}
 
       {data && !sub && (
         <div className="grid gap-2 rounded-xl border border-dashed p-4 text-sm">
-          <p className="font-medium">You have no active plan.</p>
+          <p className="font-medium">{msg('You have no active plan.')}</p>
           {last && (
             <p className="text-muted-foreground">
-              Your {last.plan.name} plan ended on {formatDate(last.expiresAt)}.
+              {msg('Your {name} plan ended on {date}.', {
+                name: last.plan.name,
+                date: formatDate(last.expiresAt),
+              })}
               {last.renewalFailureReason &&
                 ` Automatic renewal didn't go through (${last.renewalFailureReason}), so no new credit was added.`}
             </p>
           )}
           <p className="text-muted-foreground">
-            You can still unlock any property with a one-time payment, or pick a plan to save.
+            {msg(
+              'You can still unlock any property with a one-time payment, or pick a plan to save.',
+            )}
           </p>
         </div>
       )}
@@ -181,25 +187,25 @@ export function CreditWallet() {
       {sub && (
         <div className="grid gap-3 sm:grid-cols-3">
           <div className="grid gap-1 rounded-xl bg-accent/60 p-4">
-            <span className="text-xs text-muted-foreground">Current plan</span>
+            <span className="text-xs text-muted-foreground">{msg('Current plan')}</span>
             <span className="flex items-center gap-2 text-lg font-bold">
               <Crown className="size-4 text-primary" aria-hidden /> {sub.plan.name}
             </span>
             {sub.plan.prioritySupport && (
               <Badge variant="free" className="w-fit">
-                Priority support
+                {msg('Priority support')}
               </Badge>
             )}
           </div>
           <div className="grid gap-1 rounded-xl bg-accent/60 p-4">
-            <span className="text-xs text-muted-foreground">Remaining credit</span>
+            <span className="text-xs text-muted-foreground">{msg('Remaining credit')}</span>
             <span className="text-2xl font-bold text-primary tabular-nums">
               {formatBdt(sub.remainingCredit)}
             </span>
             <div
               className="h-1.5 overflow-hidden rounded-full bg-muted"
               role="progressbar"
-              aria-label="Credit used"
+              aria-label={msg('Credit used')}
               aria-valuemin={0}
               aria-valuemax={sub.totalCredit}
               aria-valuenow={used}
@@ -210,19 +216,19 @@ export function CreditWallet() {
               />
             </div>
             <span className="text-xs text-muted-foreground">
-              of {formatBdt(sub.totalCredit)}
+              {msg('of {bdt}', { bdt: formatBdt(sub.totalCredit) })}
               {sub.carryForwardCredit > 0 &&
                 ` (incl. ${formatBdt(sub.carryForwardCredit)} carried)`}
             </span>
           </div>
           <div className="grid gap-1 rounded-xl bg-accent/60 p-4">
-            <span className="text-xs text-muted-foreground">Valid until</span>
+            <span className="text-xs text-muted-foreground">{msg('Valid until')}</span>
             <span className="flex items-center gap-2 font-semibold">
               <CalendarClock className="size-4 text-primary" aria-hidden />{' '}
               {formatDate(sub.expiresAt)}
             </span>
             <span className="text-xs text-muted-foreground">
-              {daysLeft} {daysLeft === 1 ? 'day' : 'days'} left
+              {daysLeft} {daysLeft === 1 ? 'day' : 'days'} {msg('left')}
             </span>
           </div>
         </div>
@@ -232,19 +238,21 @@ export function CreditWallet() {
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border p-4">
           <div className="grid gap-0.5">
             <span className="flex items-center gap-2 text-sm font-medium">
-              <RefreshCw className="size-4 text-primary" aria-hidden /> Auto-renewal
+              <RefreshCw className="size-4 text-primary" aria-hidden /> {msg('Auto-renewal')}
             </span>
             <span className="text-xs text-muted-foreground">
               {sub.autoRenew
-                ? `Renews on ${formatDate(sub.expiresAt)}; 25% of unused credit carries over.`
-                : 'Off: unused credit expires on the last day.'}
+                ? msg('Renews on {date}; 25% of unused credit carries over.', {
+                    date: formatDate(sub.expiresAt),
+                  })
+                : msg('Off: unused credit expires on the last day.')}
             </span>
           </div>
           <Switch
             checked={sub.autoRenew}
             disabled={toggle.isPending}
             onChange={(v) => toggle.mutate(v)}
-            label="Auto-renewal"
+            label={msg('Auto-renewal')}
           />
         </div>
       )}
@@ -252,7 +260,7 @@ export function CreditWallet() {
       {data && (
         <div className="grid gap-2">
           <h3 className="flex items-center gap-2 text-sm font-semibold">
-            <History className="size-4 text-primary" aria-hidden /> Unlock &amp; credit history
+            <History className="size-4 text-primary" aria-hidden /> {msg('Unlock & credit history')}
           </h3>
           {isLoading ? (
             <Skeleton className="h-24 w-full" />
@@ -266,7 +274,7 @@ export function CreditWallet() {
               className="justify-self-start"
               onClick={() => setShowAll((v) => !v)}
             >
-              {showAll ? 'Show less' : `Show all ${history.length}`}
+              {showAll ? msg('Show less') : msg('Show all {length}', { length: history.length })}
             </Button>
           )}
         </div>

@@ -46,13 +46,14 @@ import {
 import { cn } from '@/lib/utils';
 import { NotFoundPage } from '@/pages/StatusPages';
 import { LoadingState } from '@/components/ui/feedback';
+import { msg } from '@/i18n';
 
 const STEPS = [
-  { key: 'basics', label: 'Basics' },
-  { key: 'details', label: 'Details' },
-  { key: 'photos', label: 'Photos' },
-  { key: 'contact', label: 'Contact', locked: true },
-  { key: 'review', label: 'Send' },
+  { key: 'basics', label: msg('Basics') },
+  { key: 'details', label: msg('Details') },
+  { key: 'photos', label: msg('Photos') },
+  { key: 'contact', label: msg('Contact'), locked: true },
+  { key: 'review', label: msg('Send') },
 ];
 
 const errorText = (err) =>
@@ -90,8 +91,8 @@ function Field({ id, label, error, hint, children }) {
 // ------------------------------------------------------------------ step 1: basics
 
 const POSTER_HINTS = {
-  owner: 'You own this property.',
-  agent: 'You manage or rent it out for the owner.',
+  owner: msg('You own this property.'),
+  agent: msg('You manage or rent it out for the owner.'),
 };
 
 function BasicsStep({ listing, save, next }) {
@@ -145,7 +146,7 @@ function BasicsStep({ listing, save, next }) {
   return (
     <form onSubmit={onSubmit} className="grid gap-5" noValidate>
       <fieldset className="grid gap-2">
-        <legend className="mb-2 text-sm font-medium">Posted by</legend>
+        <legend className="mb-2 text-sm font-medium">{msg('Posted by')}</legend>
         <div className="grid gap-2 sm:grid-cols-2">
           {POSTER_TYPE_VALUES.map((value) => (
             <label
@@ -159,7 +160,7 @@ function BasicsStep({ listing, save, next }) {
                 {...register('postedBy')}
               />
               <span className="grid gap-0.5">
-                <span className="font-medium">{POSTER_TYPE_LABELS[value]}</span>
+                <span className="font-medium">{msg(POSTER_TYPE_LABELS[value])}</span>
                 <span className="text-xs text-muted-foreground">{POSTER_HINTS[value]}</span>
               </span>
             </label>
@@ -167,35 +168,37 @@ function BasicsStep({ listing, save, next }) {
         </div>
         {errors.postedBy && <p className="text-sm text-destructive">{errors.postedBy.message}</p>}
         <p className="text-xs text-muted-foreground">
-          Renters see this as a badge on your listing.
+          {msg('Renters see this as a badge on your listing.')}
         </p>
       </fieldset>
       <Field
         id="title"
-        label="Title"
+        label={msg('Title')}
         error={errors.title?.message}
-        hint="For example: Two bedroom family flat near Kandirpar"
+        hint={msg('For example: Two bedroom family flat near Kandirpar')}
       >
         <Input id="title" maxLength={100} {...register('title')} />
       </Field>
       <Field
         id="description"
-        label="Description"
+        label={msg('Description')}
         error={errors.description?.message}
-        hint="Describe the place. Do not write phone numbers here: renters get them after unlocking."
+        hint={msg(
+          'Describe the place. Do not write phone numbers here: renters get them after unlocking.',
+        )}
       >
         <Textarea id="description" rows={5} maxLength={3000} {...register('description')} />
       </Field>
       <div className="grid gap-4 sm:grid-cols-2">
         <Field
           id="rent"
-          label="Rent (taka)"
+          label={msg('Rent (taka)')}
           error={errors.rent?.amount?.message || errors.rent?.unit?.message}
         >
           <div className="flex gap-2">
             <Input id="rent" inputMode="numeric" placeholder="15000" {...register('rent.amount')} />
             <NativeSelect
-              aria-label="Rent is charged"
+              aria-label={msg('Rent is charged')}
               className="w-36 shrink-0"
               {...register('rent.unit')}
             >
@@ -207,12 +210,16 @@ function BasicsStep({ listing, save, next }) {
             </NativeSelect>
           </div>
         </Field>
-        <Field id="availableFrom" label="Available from" error={errors.availableFrom?.message}>
+        <Field
+          id="availableFrom"
+          label={msg('Available from')}
+          error={errors.availableFrom?.message}
+        >
           <Input id="availableFrom" type="date" {...register('availableFrom')} />
         </Field>
       </div>
       <fieldset className="grid gap-2">
-        <legend className="mb-2 text-sm font-medium">Area</legend>
+        <legend className="mb-2 text-sm font-medium">{msg('Area')}</legend>
         <Controller
           control={control}
           name="locationKey"
@@ -225,7 +232,9 @@ function BasicsStep({ listing, save, next }) {
           )}
         />
         <p className="text-xs text-muted-foreground">
-          Renters see the area. The exact address is asked in the Contact step and stays locked.
+          {msg(
+            'Renters see the area. The exact address is asked in the Contact step and stays locked.',
+          )}
         </p>
       </fieldset>
       {formError && <Alert variant="destructive">{formError}</Alert>}
@@ -239,13 +248,13 @@ function StepButtons({ saving, label = 'Save and continue', onBack }) {
     <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-between">
       {onBack ? (
         <Button type="button" variant="ghost" onClick={onBack}>
-          <ArrowLeft /> Back
+          <ArrowLeft /> {msg('Back')}
         </Button>
       ) : (
         <span />
       )}
       <Button type="submit" disabled={saving}>
-        {saving ? 'Saving...' : label} {!saving && <ArrowRight />}
+        {saving ? msg('Saving...') : label} {!saving && <ArrowRight />}
       </Button>
     </div>
   );
@@ -261,7 +270,7 @@ function DetailsStep({ listing, save, next, back }) {
       <DynamicForm
         fields={listing.fields}
         defaultValues={listing.details}
-        submitLabel={save.isPending ? 'Saving...' : 'Save and continue'}
+        submitLabel={save.isPending ? msg('Saving...') : msg('Save and continue')}
         onSubmit={async (details) => {
           setError('');
           try {
@@ -273,7 +282,7 @@ function DetailsStep({ listing, save, next, back }) {
         }}
         footer={
           <Button type="button" variant="ghost" onClick={back}>
-            <ArrowLeft /> Back
+            <ArrowLeft /> {msg('Back')}
           </Button>
         }
       />
@@ -301,10 +310,10 @@ function PhotosStep({ listing, save, next, back }) {
     const list = [...files].slice(0, room);
     for (const [i, file] of list.entries()) {
       if (file.size > PHOTO_LIMITS.maxBytes) {
-        setError(`${file.name} is larger than 8 MB.`);
+        setError(msg('{name} is larger than 8 MB.', { name: file.name }));
         continue;
       }
-      setProgress(`Uploading ${i + 1} of ${list.length}...`);
+      setProgress(msg('Uploading {value} of {length}...', { value: i + 1, length: list.length }));
       const body = new FormData();
       body.append('photo', file);
       try {
@@ -329,16 +338,22 @@ function PhotosStep({ listing, save, next, back }) {
   return (
     <div className="grid gap-5">
       <p className="text-sm text-muted-foreground">
-        Add at least {PHOTO_LIMITS.min} photo, up to {maxPhotos} on your plan. The first photo is
-        the cover. Location data stored inside photos is removed when they are uploaded.
+        {msg(
+          'Add at least {min} photo, up to {maxPhotos} on your plan. The first photo is the cover. Location data stored inside photos is removed when they are uploaded.',
+          { min: PHOTO_LIMITS.min, maxPhotos },
+        )}
       </p>
       {photos.length > 0 && (
         <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
           {photos.map((p, i) => (
             <li key={p.id} className="overflow-hidden rounded-lg border bg-card">
               <div className="relative aspect-[4/3] bg-muted">
-                <img src={p.thumbUrl} alt={`Photo ${i + 1}`} className="size-full object-cover" />
-                {i === 0 && <Badge className="absolute top-2 left-2">Cover</Badge>}
+                <img
+                  src={p.thumbUrl}
+                  alt={msg('Photo {value}', { value: i + 1 })}
+                  className="size-full object-cover"
+                />
+                {i === 0 && <Badge className="absolute top-2 left-2">{msg('Cover')}</Badge>}
               </div>
               <div className="flex items-center justify-between p-1">
                 <div className="flex">
@@ -346,7 +361,7 @@ function PhotosStep({ listing, save, next, back }) {
                     type="button"
                     size="icon"
                     variant="ghost"
-                    aria-label="Move earlier"
+                    aria-label={msg('Move earlier')}
                     disabled={i === 0 || save.isPending}
                     onClick={() => move(i, -1)}
                   >
@@ -356,7 +371,7 @@ function PhotosStep({ listing, save, next, back }) {
                     type="button"
                     size="icon"
                     variant="ghost"
-                    aria-label="Move later"
+                    aria-label={msg('Move later')}
                     disabled={i === photos.length - 1 || save.isPending}
                     onClick={() => move(i, 1)}
                   >
@@ -367,7 +382,7 @@ function PhotosStep({ listing, save, next, back }) {
                   type="button"
                   size="icon"
                   variant="ghost"
-                  aria-label={`Remove photo ${i + 1}`}
+                  aria-label={msg('Remove photo {value}', { value: i + 1 })}
                   disabled={save.isPending}
                   onClick={() =>
                     save.mutate(
@@ -391,8 +406,10 @@ function PhotosStep({ listing, save, next, back }) {
           )}
         >
           <ImagePlus className="size-8 text-primary" aria-hidden />
-          <span className="font-medium">{progress || 'Choose photos'}</span>
-          <span className="text-xs text-muted-foreground">JPG, PNG or WebP, up to 8 MB each</span>
+          <span className="font-medium">{progress || msg('Choose photos')}</span>
+          <span className="text-xs text-muted-foreground">
+            {msg('JPG, PNG or WebP, up to 8 MB each')}
+          </span>
           <input
             ref={input}
             type="file"
@@ -406,14 +423,14 @@ function PhotosStep({ listing, save, next, back }) {
       {error && <Alert variant="destructive">{error}</Alert>}
       <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-between">
         <Button type="button" variant="ghost" onClick={back}>
-          <ArrowLeft /> Back
+          <ArrowLeft /> {msg('Back')}
         </Button>
         <Button
           type="button"
           onClick={next}
           disabled={photos.length < PHOTO_LIMITS.min || Boolean(progress)}
         >
-          Continue <ArrowRight />
+          {msg('Continue')} <ArrowRight />
         </Button>
       </div>
     </div>
@@ -462,16 +479,17 @@ function ContactStep({ listing, save, next, back }) {
     <form onSubmit={submit} className="grid gap-5" noValidate>
       <Alert>
         <Lock className="mr-1 inline size-4" aria-hidden />
-        Everything on this step stays locked. Renters see it only after they pay to unlock this
-        listing.
+        {msg(
+          'Everything on this step stays locked. Renters see it only after they pay to unlock this listing.',
+        )}
       </Alert>
       <fieldset className="grid gap-3">
-        <legend className="mb-1 text-sm font-medium">Two contact numbers</legend>
+        <legend className="mb-1 text-sm font-medium">{msg('Two contact numbers')}</legend>
         {phones.map((p, i) => (
           <div key={i} className="grid gap-2 sm:grid-cols-[1fr_auto] sm:items-start">
             <div className="grid gap-1">
               <Input
-                aria-label={`Contact number ${i + 1}`}
+                aria-label={msg('Contact number {value}', { value: i + 1 })}
                 inputMode="tel"
                 placeholder="01XXXXXXXXX"
                 value={p.number}
@@ -494,9 +512,9 @@ function ContactStep({ listing, save, next, back }) {
       </fieldset>
       <Field
         id="address"
-        label="Exact address"
+        label={msg('Exact address')}
         error={errors.address}
-        hint="House, road, block, area"
+        hint={msg('House, road, block, area')}
       >
         <Textarea
           id="address"
@@ -507,16 +525,16 @@ function ContactStep({ listing, save, next, back }) {
         />
       </Field>
       <div className="grid gap-2">
-        <span className="text-sm font-medium">Map location</span>
+        <span className="text-sm font-medium">{msg('Map location')}</span>
         <p className="text-xs text-muted-foreground">
-          Tap the map where the property is. Drag the pin to adjust.
+          {msg('Tap the map where the property is. Drag the pin to adjust.')}
         </p>
         <MapPicker value={geo} onChange={setGeo} />
         {errors.geo || errors['geo.lat'] ? (
-          <p className="text-sm text-destructive">Put the pin on the map</p>
+          <p className="text-sm text-destructive">{msg('Put the pin on the map')}</p>
         ) : geo ? (
           <p className="text-xs text-muted-foreground">
-            Pin set: {geo.lat.toFixed(5)}, {geo.lng.toFixed(5)}
+            {msg('Pin set:')} {geo.lat.toFixed(5)}, {geo.lng.toFixed(5)}
           </p>
         ) : null}
       </div>
@@ -555,14 +573,15 @@ function NameplateField({ listing, save }) {
 
   return (
     <div className="grid gap-2 rounded-xl border border-dashed p-4">
-      <span className="text-sm font-medium">House nameplate photo (optional)</span>
+      <span className="text-sm font-medium">{msg('House nameplate photo (optional)')}</span>
       <p className="text-xs text-muted-foreground">
-        A clear photo of the house or building nameplate. It stays locked and is shown only to
-        renters who unlock, so they can check they are at the right place.
+        {msg(
+          'A clear photo of the house or building nameplate. It stays locked and is shown only to renters who unlock, so they can check they are at the right place.',
+        )}
       </p>
       {!listing.hasPrivate ? (
         <p className="text-xs text-muted-foreground">
-          Save the contact numbers and address first, then add the nameplate photo.
+          {msg('Save the contact numbers and address first, then add the nameplate photo.')}
         </p>
       ) : (
         <>
@@ -581,11 +600,11 @@ function NameplateField({ listing, save }) {
               disabled={busy}
               onClick={() => inputRef.current?.click()}
             >
-              {listing.hasNameplate ? 'Replace photo' : 'Upload nameplate photo'}
+              {listing.hasNameplate ? msg('Replace photo') : msg('Upload nameplate photo')}
             </Button>
             {listing.hasNameplate && (
               <Button type="button" variant="ghost" size="sm" disabled={busy} onClick={remove}>
-                Remove
+                {msg('Remove')}
               </Button>
             )}
           </div>
@@ -595,12 +614,12 @@ function NameplateField({ listing, save }) {
             accept="image/jpeg,image/png,image/webp"
             className="sr-only"
             tabIndex={-1}
-            aria-label="Nameplate photo"
+            aria-label={msg('Nameplate photo')}
             onChange={(e) => e.target.files?.[0] && upload(e.target.files[0])}
           />
           {listing.status === 'published' && (
             <p className="text-xs text-muted-foreground">
-              Changing it sends the listing back for a quick review.
+              {msg('Changing it sends the listing back for a quick review.')}
             </p>
           )}
         </>
@@ -633,26 +652,26 @@ function ReviewStep({ listing, save, back, goTo }) {
     <div className="grid gap-5">
       <dl className="grid gap-2 rounded-xl border p-4 text-sm sm:grid-cols-2">
         <div>
-          <dt className="text-muted-foreground">Title</dt>
+          <dt className="text-muted-foreground">{msg('Title')}</dt>
           <dd className="font-medium">{listing.title || '-'}</dd>
         </div>
         <div>
-          <dt className="text-muted-foreground">Rent</dt>
+          <dt className="text-muted-foreground">{msg('Rent')}</dt>
           <dd className="font-medium">{formatRent(listing.rent)}</dd>
         </div>
         <div>
-          <dt className="text-muted-foreground">Area</dt>
+          <dt className="text-muted-foreground">{msg('Area')}</dt>
           <dd className="font-medium">{placeName(listing.location) || '-'}</dd>
         </div>
         <div>
-          <dt className="text-muted-foreground">Photos</dt>
+          <dt className="text-muted-foreground">{msg('Photos')}</dt>
           <dd className="font-medium">{listing.photos.length}</dd>
         </div>
       </dl>
 
       {listing.missing.length > 0 && (
         <Alert variant="destructive">
-          Still needed: {listing.missing.map((m) => MISSING_LABELS[m]).join(', ')}.
+          {msg('Still needed:')} {listing.missing.map((m) => MISSING_LABELS[m]).join(', ')}.
         </Alert>
       )}
       {problems.length > 0 && (
@@ -666,29 +685,29 @@ function ReviewStep({ listing, save, back, goTo }) {
       )}
       {listing.status === 'pending' && (
         <Alert variant="success" role="status">
-          Sent for review. An admin will check it and it will go live once approved.
+          {msg('Sent for review. An admin will check it and it will go live once approved.')}
         </Alert>
       )}
       {listing.status === 'published' && (
         <Alert variant="success">
-          This listing is live.{' '}
+          {msg('This listing is live.')}
           <Link to={`/listings/${listing.id}`} className="underline">
-            See it as renters do
+            {msg('See it as renters do')}
           </Link>
         </Alert>
       )}
 
       <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-between">
         <Button type="button" variant="ghost" onClick={back}>
-          <ArrowLeft /> Back
+          <ArrowLeft /> {msg('Back')}
         </Button>
         {canSubmit ? (
           <Button type="button" onClick={submit} disabled={save.isPending}>
-            {save.isPending ? 'Sending...' : 'Send for review'}
+            {save.isPending ? msg('Sending...') : msg('Send for review')}
           </Button>
         ) : (
           <Button type="button" variant="outline" onClick={() => goTo('basics')}>
-            Edit again
+            {msg('Edit again')}
           </Button>
         )}
       </div>
@@ -710,11 +729,11 @@ export default function ListingEditorPage() {
   if (listing.status === 'archived') {
     return (
       <Alert>
-        This listing is hidden.{' '}
+        {msg('This listing is hidden.')}
         <Link to="/owner/listings" className="underline">
-          Show it again
-        </Link>{' '}
-        to edit it.
+          {msg('Show it again')}
+        </Link>
+        {msg('to edit it.')}
       </Alert>
     );
   }
@@ -742,12 +761,12 @@ export default function ListingEditorPage() {
         to="/owner/listings"
         className="flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground"
       >
-        <ArrowLeft className="size-4" aria-hidden /> My listings
+        <ArrowLeft className="size-4" aria-hidden /> {msg('My listings')}
       </Link>
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div>
           <h1 className="text-xl font-semibold sm:text-2xl">
-            {listing.title || `New ${t(listing.subcategory.name)}`}
+            {listing.title || msg('New {t}', { t: t(listing.subcategory.name) })}
           </h1>
           <p className="text-sm text-muted-foreground">{t(listing.subcategory.name)}</p>
         </div>
@@ -755,17 +774,21 @@ export default function ListingEditorPage() {
       </div>
 
       {listing.status === 'rejected' && listing.rejectionReason && (
-        <Alert variant="destructive">Admin asked for changes: {listing.rejectionReason}</Alert>
+        <Alert variant="destructive">
+          {msg('Admin asked for changes: {rejectionReason}', {
+            rejectionReason: listing.rejectionReason,
+          })}
+        </Alert>
       )}
       {(listing.status === 'published' || listing.status === 'pending') && stepKey !== 'review' && (
         <Alert>
-          Saving a change sends this listing for review again. It stays hidden until an admin
-          approves the change. To mark it rented, use “Is it still available?” on My listings
-          instead.
+          {msg(
+            'Saving a change sends this listing for review again. It stays hidden until an admin approves the change. To mark it rented, use “Is it still available?” on My listings instead.',
+          )}
         </Alert>
       )}
 
-      <nav aria-label="Steps" className="-mx-1 overflow-x-auto px-1">
+      <nav aria-label={msg('Steps')} className="-mx-1 overflow-x-auto px-1">
         <ol className="flex min-w-max gap-1 sm:gap-2">
           {STEPS.map((s, i) => (
             <li key={s.key}>
@@ -793,7 +816,7 @@ export default function ListingEditorPage() {
                   {done[s.key] && s.key !== stepKey ? <Check className="size-3" /> : i + 1}
                 </span>
                 {s.label}
-                {s.locked && <Lock className="size-3" aria-label="locked information" />}
+                {s.locked && <Lock className="size-3" aria-label={msg('locked information')} />}
               </button>
             </li>
           ))}

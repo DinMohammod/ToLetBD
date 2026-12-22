@@ -9,13 +9,15 @@ import { t } from '@/lib/catalog';
 import { AdminNav } from './AdminNav';
 import { LoadingState } from '@/components/ui/feedback';
 import { formatDate, formatPrice } from '@/lib/formatters';
+import { msg } from '@/i18n';
 
 function PriceHistory({ subKey }) {
   const { data, isLoading, error } = useQuery({
     queryKey: ['admin-pricing-history', subKey],
     queryFn: () => api(`/admin/pricing/${subKey}/history`),
   });
-  if (isLoading) return <p className="text-xs text-muted-foreground">Loading history...</p>;
+  if (isLoading)
+    return <p className="text-xs text-muted-foreground">{msg('Loading history...')}</p>;
   if (error) return <p className="text-xs text-destructive">{error.message}</p>;
   return (
     <ul className="mt-2 grid gap-1.5 border-t pt-2 text-xs text-muted-foreground">
@@ -59,7 +61,10 @@ function PriceRow({ item, onFeedback }) {
       queryClient.invalidateQueries({ queryKey: ['admin-pricing'] });
       queryClient.invalidateQueries({ queryKey: ['admin-pricing-history', item.subcategoryKey] });
       queryClient.invalidateQueries({ queryKey: ['pricing'] });
-      onFeedback({ ok: true, text: `Updated unlock fee for ${t(item.subcategoryName)}.` });
+      onFeedback({
+        ok: true,
+        text: msg('Updated unlock fee for {t}.', { t: t(item.subcategoryName) }),
+      });
     },
     onError: (err) => setRowError(err.details?.[0]?.message || err.message),
   });
@@ -71,14 +76,14 @@ function PriceRow({ item, onFeedback }) {
           <div className="flex flex-wrap items-center gap-2">
             <span className="font-medium">{t(item.subcategoryName)}</span>
             <Badge variant="secondary">v{item.version}</Badge>
-            {!item.active && <Badge variant="outline">Hidden</Badge>}
+            {!item.active && <Badge variant="outline">{msg('Hidden')}</Badge>}
           </div>
           <p className="text-xs text-muted-foreground">{item.lastNote}</p>
         </div>
         <div className="flex items-center gap-2">
           <span className="text-lg font-semibold text-primary">{formatPrice(item.amountBdt)}</span>
           <Button type="button" variant="ghost" size="sm" onClick={() => setShowHistory((v) => !v)}>
-            {showHistory ? 'Hide history' : 'History'}
+            {showHistory ? msg('Hide history') : msg('History')}
           </Button>
           {!editing && (
             <Button
@@ -92,7 +97,7 @@ function PriceRow({ item, onFeedback }) {
                 setEditing(true);
               }}
             >
-              Edit
+              {msg('Edit')}
             </Button>
           )}
         </div>
@@ -112,20 +117,20 @@ function PriceRow({ item, onFeedback }) {
             inputMode="numeric"
             min="0"
             max="10000"
-            aria-label="Unlock fee in BDT"
+            aria-label={msg('Unlock fee in BDT')}
             placeholder="BDT"
             value={amount}
             onChange={(e) => setAmount(e.target.value)}
           />
           <Input
-            aria-label="Reason for change"
-            placeholder="Reason for this price change"
+            aria-label={msg('Reason for change')}
+            placeholder={msg('Reason for this price change')}
             value={note}
             onChange={(e) => setNote(e.target.value)}
           />
           <div className="flex gap-2">
             <Button type="submit" size="sm" disabled={save.isPending || note.trim().length < 3}>
-              {save.isPending ? 'Saving...' : 'Save'}
+              {save.isPending ? msg('Saving...') : msg('Save')}
             </Button>
             <Button
               type="button"
@@ -136,7 +141,7 @@ function PriceRow({ item, onFeedback }) {
                 setRowError('');
               }}
             >
-              Cancel
+              {msg('Cancel')}
             </Button>
           </div>
           {rowError && <p className="text-sm text-destructive sm:col-span-3">{rowError}</p>}
@@ -170,10 +175,11 @@ export default function AdminPricingPage() {
     <div className="grid gap-5 sm:gap-6">
       <AdminNav />
       <div>
-        <h1 className="text-xl font-semibold sm:text-2xl">Unlock pricing</h1>
+        <h1 className="text-xl font-semibold sm:text-2xl">{msg('Unlock pricing')}</h1>
         <p className="mt-1 text-sm text-muted-foreground">
-          Set the one-time BDT fee renters pay to unlock owner contact details and exact location.
-          Every change is versioned and recorded in the audit log.
+          {msg(
+            'Set the one-time BDT fee renters pay to unlock owner contact details and exact location. Every change is versioned and recorded in the audit log.',
+          )}
         </p>
       </div>
       {feedback && <Alert variant={feedback.ok ? 'success' : 'destructive'}>{feedback.text}</Alert>}

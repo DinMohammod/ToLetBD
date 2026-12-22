@@ -9,6 +9,7 @@ import { iconFor, priceUnitLabel, t } from '@/lib/catalog';
 import { cn } from '@/lib/utils';
 import { AdminNav } from './AdminNav';
 import { LoadingState } from '@/components/ui/feedback';
+import { msg } from '@/i18n';
 
 /** On/off switch. A real button with aria-pressed, so it works with keyboards and screen readers. */
 function Toggle({ on, onChange, label, disabled }) {
@@ -57,10 +58,11 @@ export default function AdminCatalogPage() {
     <div className="grid gap-5 sm:gap-6">
       <AdminNav />
       <div>
-        <h1 className="text-xl font-semibold sm:text-2xl">Categories and forms</h1>
+        <h1 className="text-xl font-semibold sm:text-2xl">{msg('Categories and forms')}</h1>
         <p className="mt-1 text-sm text-muted-foreground">
-          Switch property types on or off and edit what each listing form asks. Every form change is
-          saved as a new version; existing listings keep the version they used.
+          {msg(
+            'Switch property types on or off and edit what each listing form asks. Every form change is saved as a new version; existing listings keep the version they used.',
+          )}
         </p>
       </div>
       {error && <Alert variant="destructive">{error}</Alert>}
@@ -78,11 +80,11 @@ export default function AdminCatalogPage() {
               <h2 id={`adm-${cat.key}`} className="flex min-w-0 items-center gap-2 font-semibold">
                 <CatIcon className="size-5 shrink-0 text-primary" aria-hidden />
                 <span className="truncate">{t(cat.name)}</span>
-                {!cat.active && <Badge variant="danger">Off</Badge>}
+                {!cat.active && <Badge variant="danger">{msg('Off')}</Badge>}
               </h2>
               <Toggle
                 on={cat.active}
-                label={`${t(cat.name)} visible to the public`}
+                label={msg('{t} visible to the public', { t: t(cat.name) })}
                 disabled={update.isPending}
                 onChange={(active) =>
                   update.mutate({ kind: 'categories', key: cat.key, body: { active } })
@@ -94,7 +96,7 @@ export default function AdminCatalogPage() {
                 <li key={sub.key} className="flex items-center gap-3 px-4 py-3">
                   <Toggle
                     on={sub.active}
-                    label={`${t(sub.name)} visible to the public`}
+                    label={msg('{t} visible to the public', { t: t(sub.name) })}
                     disabled={update.isPending}
                     onChange={(active) =>
                       update.mutate({ kind: 'subcategories', key: sub.key, body: { active } })
@@ -114,11 +116,16 @@ export default function AdminCatalogPage() {
                         {t(sub.name)}
                       </span>
                       <span className="block truncate text-xs text-muted-foreground">
-                        Version {sub.currentVersion} · {sub.fieldCount} fields ·{' '}
+                        {msg('Version {currentVersion} · {fieldCount} fields ·', {
+                          currentVersion: sub.currentVersion,
+                          fieldCount: sub.fieldCount,
+                        })}
                         {sub.priceUnits.map(priceUnitLabel).join(', ')}
                       </span>
                     </span>
-                    <span className="hidden text-sm text-primary sm:inline">Edit form</span>
+                    <span className="hidden text-sm text-primary sm:inline">
+                      {msg('Edit form')}
+                    </span>
                     <ChevronRight className="size-4 shrink-0 text-muted-foreground" aria-hidden />
                   </Link>
                 </li>

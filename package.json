@@ -21,7 +21,8 @@
     "format:check": "prettier --check .",
     "seed:admin": "npm run seed:admin -w server",
     "seed:listings": "npm run seed:listings -w server",
-    "reset:admin-2fa": "npm run reset:admin-2fa -w server --"
+    "reset:admin-2fa": "npm run reset:admin-2fa -w server --",
+    "i18n:check": "node scripts/i18n-check.cjs"
   },
   "devDependencies": {
     "@eslint/js": "^9.17.0",

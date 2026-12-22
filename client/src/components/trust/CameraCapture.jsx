@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Camera, RefreshCw } from 'lucide-react';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
+import { msg } from '@/i18n';
 
 /**
  * Takes a live photo with the device camera (front camera on phones, webcam on computers).
@@ -16,7 +17,7 @@ export function CameraCapture({ onCapture, onCancel }) {
   useEffect(() => {
     let active = true;
     if (!navigator.mediaDevices?.getUserMedia) {
-      setError('This browser cannot open the camera. Use "Take or choose photo" instead.');
+      setError(msg('This browser cannot open the camera. Use "Take or choose photo" instead.'));
       return undefined;
     }
     navigator.mediaDevices
@@ -30,7 +31,9 @@ export function CameraCapture({ onCapture, onCancel }) {
         if (videoRef.current) videoRef.current.srcObject = stream;
       })
       .catch(() =>
-        setError('Camera access was blocked. Allow the camera, or use "Take or choose photo".'),
+        setError(
+          msg('Camera access was blocked. Allow the camera, or use "Take or choose photo".'),
+        ),
       );
     return () => {
       active = false;
@@ -64,17 +67,17 @@ export function CameraCapture({ onCapture, onCancel }) {
           muted
           onLoadedData={() => setReady(true)}
           className="aspect-[4/3] w-full -scale-x-100 rounded-xl bg-black object-cover"
-          aria-label="Camera preview"
+          aria-label={msg('Camera preview')}
         />
       )}
       <div className="flex flex-wrap gap-2">
         {!error && (
           <Button type="button" onClick={take} disabled={!ready}>
-            <Camera aria-hidden /> Take selfie
+            <Camera aria-hidden /> {msg('Take selfie')}
           </Button>
         )}
         <Button type="button" variant="outline" onClick={onCancel}>
-          <RefreshCw aria-hidden /> Cancel
+          <RefreshCw aria-hidden /> {msg('Cancel')}
         </Button>
       </div>
     </div>

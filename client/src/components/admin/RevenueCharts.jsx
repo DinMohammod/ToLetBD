@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { cn } from '@/lib/utils';
 import { SERIES, taka } from '@/lib/revenue';
+import { msg } from '@/i18n';
 
 /**
  * Revenue charts, drawn in SVG. Series colours are the validated categorical slots 1-4, in a fixed
@@ -79,7 +80,7 @@ export function StackedTrendChart({ buckets, series, height = 280 }) {
           width={width}
           height={height}
           role="img"
-          aria-label="Revenue over time, stacked by income stream"
+          aria-label={msg('Revenue over time, stacked by income stream')}
           onMouseLeave={() => setHover(null)}
           className="block"
         >

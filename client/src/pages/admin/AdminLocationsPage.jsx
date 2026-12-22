@@ -10,6 +10,7 @@ import { t } from '@/lib/catalog';
 import { cn } from '@/lib/utils';
 import { AdminNav } from './AdminNav';
 import { LoadingState } from '@/components/ui/feedback';
+import { msg } from '@/i18n';
 
 const CHILD_TYPE = { 0: 'division', 1: 'district', 2: 'upazila', 3: 'area' };
 
@@ -56,7 +57,7 @@ function Column({ title, parent, depth, selected, onSelect, canAdd }) {
       <h2 className="border-b bg-muted/50 px-3 py-2 text-sm font-semibold">{title}</h2>
       {isLoading && <LoadingState className="justify-start p-3" />}
       {!isLoading && data.length === 0 && (
-        <p className="p-3 text-sm text-muted-foreground">None yet.</p>
+        <p className="p-3 text-sm text-muted-foreground">{msg('None yet.')}</p>
       )}
       <ul className="max-h-80 divide-y overflow-y-auto">
         {data.map((loc) => (
@@ -90,7 +91,7 @@ function Column({ title, parent, depth, selected, onSelect, canAdd }) {
                 disabled={toggle.isPending}
                 onClick={() => toggle.mutate(loc)}
               >
-                {loc.active ? 'Hide' : 'Show'}
+                {loc.active ? msg('Hide') : msg('Show')}
               </Button>
             )}
           </li>
@@ -106,20 +107,20 @@ function Column({ title, parent, depth, selected, onSelect, canAdd }) {
         >
           <Input
             className="h-9"
-            placeholder={`New ${CHILD_TYPE[depth]} (English)`}
-            aria-label={`New ${CHILD_TYPE[depth]} name in English`}
+            placeholder={msg('New {value} (English)', { value: CHILD_TYPE[depth] })}
+            aria-label={msg('New {value} name in English', { value: CHILD_TYPE[depth] })}
             value={en}
             onChange={(e) => setEn(e.target.value)}
           />
           <Input
             className="h-9"
             placeholder="বাংলা নাম"
-            aria-label={`New ${CHILD_TYPE[depth]} name in Bangla`}
+            aria-label={msg('New {value} name in Bangla', { value: CHILD_TYPE[depth] })}
             value={bn}
             onChange={(e) => setBn(e.target.value)}
           />
           <Button size="sm" type="submit" disabled={!en.trim() || add.isPending}>
-            <Plus /> Add
+            <Plus /> {msg('Add')}
           </Button>
           {error && <p className="text-sm text-destructive">{error}</p>}
         </form>
@@ -137,19 +138,21 @@ export default function AdminLocationsPage() {
     <div className="grid gap-5 sm:gap-6">
       <AdminNav />
       <div>
-        <h1 className="text-xl font-semibold sm:text-2xl">Areas</h1>
+        <h1 className="text-xl font-semibold sm:text-2xl">{msg('Areas')}</h1>
         <p className="mt-1 text-sm text-muted-foreground">
-          Divisions and districts are fixed. Add upazilas and areas as the service reaches new
-          places. Hidden places cannot be picked for new listings.
+          {msg(
+            'Divisions and districts are fixed. Add upazilas and areas as the service reaches new places. Hidden places cannot be picked for new listings.',
+          )}
         </p>
       </div>
       <Alert>
-        The built-in Cumilla area list is a starting point. Check the names and add the areas that
-        are missing.
+        {msg(
+          'The built-in Cumilla area list is a starting point. Check the names and add the areas that are missing.',
+        )}
       </Alert>
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <Column
-          title="Division"
+          title={msg('Division')}
           depth={0}
           selected={division}
           onSelect={(k) => {
@@ -160,7 +163,7 @@ export default function AdminLocationsPage() {
         />
         <Column
           key={division}
-          title="District"
+          title={msg('District')}
           parent={division}
           depth={1}
           selected={district}
@@ -172,7 +175,7 @@ export default function AdminLocationsPage() {
         {district ? (
           <Column
             key={district}
-            title="Upazila / Thana"
+            title={msg('Upazila / Thana')}
             parent={district}
             depth={2}
             selected={upazila}
@@ -180,17 +183,19 @@ export default function AdminLocationsPage() {
             canAdd
           />
         ) : (
-          <EmptyColumn text="Pick a district" />
+          <EmptyColumn text={msg('Pick a district')} />
         )}
         {upazila ? (
-          <Column key={upazila} title="Area" parent={upazila} depth={3} canAdd />
+          <Column key={upazila} title={msg('Area')} parent={upazila} depth={3} canAdd />
         ) : (
-          <EmptyColumn text="Pick an upazila to see its areas" />
+          <EmptyColumn text={msg('Pick an upazila to see its areas')} />
         )}
       </div>
       <p className="text-xs text-muted-foreground">
-        <Badge variant="secondary">Tip</Badge> Names cannot hold contact or address details. The
-        English name sets the place&apos;s key and cannot be changed later.
+        <Badge variant="secondary">{msg('Tip')}</Badge>{' '}
+        {msg(
+          "Names cannot hold contact or address details. The English name sets the place's key and cannot be changed later.",
+        )}
       </p>
     </div>
   );

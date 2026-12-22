@@ -13,7 +13,7 @@ import { usePublicListings } from '@/lib/listings';
 import { LoadingState } from '@/components/ui/feedback';
 import { formatPrice } from '@/lib/formatters';
 import { useDocumentMeta } from '@/lib/meta';
-import { tr } from '@/i18n';
+import { tr, msg } from '@/i18n';
 
 function SubcategoryListings({ subKey }) {
   const { data, isLoading } = usePublicListings({ subcategory: subKey, limit: 24 });
@@ -21,16 +21,17 @@ function SubcategoryListings({ subKey }) {
     <section className="grid gap-3" aria-labelledby="listings-title">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 id="listings-title" className="text-lg font-semibold">
-          Listings{data ? ` (${data.total})` : ''}
+          {msg('Listings')}
+          {data ? ` (${data.total})` : ''}
         </h2>
         <Button asChild variant="outline" size="sm">
-          <Link to={`/listings?subcategory=${subKey}`}>Search &amp; filter</Link>
+          <Link to={`/listings?subcategory=${subKey}`}>{msg('Search & filter')}</Link>
         </Button>
       </div>
       {isLoading && <LoadingState className="justify-start py-2" />}
       {data?.items.length === 0 && (
         <p className="rounded-2xl border border-dashed bg-card/60 p-6 text-center text-sm text-muted-foreground">
-          No listings of this type yet.
+          {msg('No listings of this type yet.')}
         </p>
       )}
       {data?.items.length > 0 && (
@@ -64,7 +65,9 @@ export default function SubcategoryPage() {
   if (isLoading) return <LoadingState />;
   if (error?.status === 404) return <NotFoundPage />;
   if (error)
-    return <Alert variant="destructive">Could not load this page. Please try again.</Alert>;
+    return (
+      <Alert variant="destructive">{msg('Could not load this page. Please try again.')}</Alert>
+    );
 
   const { subcategory, fields } = data;
   const Icon = iconFor(subcategory.icon);
@@ -79,7 +82,7 @@ export default function SubcategoryPage() {
         to={`/categories#${subcategory.categoryKey}`}
         className="flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground"
       >
-        <ArrowLeft className="size-4" aria-hidden /> All categories
+        <ArrowLeft className="size-4" aria-hidden /> {msg('All categories')}
       </Link>
 
       <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
@@ -91,13 +94,13 @@ export default function SubcategoryPage() {
             <h1 className="text-xl font-semibold sm:text-2xl">{t(subcategory.name)}</h1>
             {subcategory.name.bn && <p className="text-muted-foreground">{subcategory.name.bn}</p>}
             <p className="mt-1 text-sm text-muted-foreground">
-              Rent is charged {subcategory.priceUnits.map(priceUnitLabel).join(' or ')}.
+              {msg('Rent is charged')} {subcategory.priceUnits.map(priceUnitLabel).join(' or ')}.
             </p>
           </div>
         </div>
         {isOwner && (
           <Button asChild variant="outline" className="w-full sm:w-auto">
-            <Link to={`/owner/forms/${subcategory.key}`}>Preview the listing form</Link>
+            <Link to={`/owner/forms/${subcategory.key}`}>{msg('Preview the listing form')}</Link>
           </Button>
         )}
       </div>
@@ -105,7 +108,7 @@ export default function SubcategoryPage() {
       <div className="grid gap-4 lg:grid-cols-3 lg:gap-6">
         <section className="rounded-xl border p-4 sm:p-6 lg:col-span-2" aria-labelledby="free-info">
           <h2 id="free-info" className="flex flex-wrap items-center gap-2 font-semibold">
-            Free to see on every listing <Badge variant="free">Free</Badge>
+            {msg('Free to see on every listing')} <Badge variant="free">{msg('Free')}</Badge>
           </h2>
           <div className="mt-4 grid gap-5">
             {sections.map((s) => (
@@ -138,26 +141,26 @@ export default function SubcategoryPage() {
           aria-labelledby="locked-info"
         >
           <h2 id="locked-info" className="flex flex-wrap items-center gap-2 font-semibold">
-            Unlocked after payment{' '}
+            {msg('Unlocked after payment')}
             <Badge variant="locked">
-              <Lock aria-hidden /> Locked
+              <Lock aria-hidden /> {msg('Locked')}
             </Badge>
           </h2>
           <ul className="mt-4 grid gap-2 text-sm">
-            <li>Owner&apos;s phone number</li>
-            <li>Exact address</li>
-            <li>Google Maps location</li>
+            <li>{msg("Owner's phone number")}</li>
+            <li>{msg('Exact address')}</li>
+            <li>{msg('Google Maps location')}</li>
           </ul>
           {unlockPrice && (
             <p className="mt-4 text-lg font-bold text-primary">
               {formatPrice(unlockPrice.amountBdt)}
               <span className="ml-1 text-xs font-normal text-muted-foreground">
-                one-time unlock fee
+                {msg('one-time unlock fee')}
               </span>
             </p>
           )}
           <p className="mt-4 text-xs text-muted-foreground">
-            One payment unlocks these for that property for good. Visit requests are free.
+            {msg('One payment unlocks these for that property for good. Visit requests are free.')}
           </p>
         </section>
       </div>

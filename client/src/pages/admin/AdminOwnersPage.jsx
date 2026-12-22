@@ -13,6 +13,7 @@ import { Input } from '@/components/ui/input';
 import { api } from '@/lib/api';
 import { cn } from '@/lib/utils';
 import { AdminNav } from './AdminNav';
+import { msg } from '@/i18n';
 
 function useDebounced(value, ms = 350) {
   const [v, setV] = useState(value);
@@ -46,24 +47,25 @@ export default function AdminOwnersPage() {
     <div className="grid gap-6">
       <AdminNav />
       <div>
-        <h1 className="text-xl font-semibold sm:text-2xl">Owners &amp; their properties</h1>
+        <h1 className="text-xl font-semibold sm:text-2xl">{msg('Owners & their properties')}</h1>
         <p className="mt-1 text-sm text-muted-foreground">
-          Every property owner and agent, with how many flats, shops and other properties each one
-          lists. Most listings first. Only admins can see this.
+          {msg(
+            'Every property owner and agent, with how many flats, shops and other properties each one lists. Most listings first. Only admins can see this.',
+          )}
         </p>
       </div>
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-3">
-        <StatCard label="Owners & agents" value={s?.owners} icon={Users} loading={!s} />
+        <StatCard label={msg('Owners & agents')} value={s?.owners} icon={Users} loading={!s} />
         <StatCard
-          label="Have listings"
+          label={msg('Have listings')}
           value={s?.withListings}
           icon={Building2}
           tone="success"
           loading={!s}
         />
         <StatCard
-          label="Listings in total"
+          label={msg('Listings in total')}
           value={s?.listings}
           icon={Home}
           tone="info"
@@ -78,8 +80,8 @@ export default function AdminOwnersPage() {
           className="grid gap-3 rounded-2xl border bg-card p-4 shadow-soft sm:p-5"
         >
           <h2 id="by-type" className="font-semibold">
-            By property type{' '}
-            {q && <span className="font-normal">(owners matching your search)</span>}
+            {msg('By property type')}
+            {q && <span className="font-normal">{msg('(owners matching your search)')}</span>}
           </h2>
           <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
             {s.byType.map((t) => (
@@ -91,7 +93,7 @@ export default function AdminOwnersPage() {
                 <span className="shrink-0 text-right">
                   <span className="text-base font-bold">{t.total}</span>{' '}
                   <span className="text-xs text-muted-foreground">
-                    by {t.owners} {t.owners === 1 ? 'owner' : 'owners'}
+                    {msg('by {owners}', { owners: t.owners })} {t.owners === 1 ? 'owner' : 'owners'}
                   </span>
                 </span>
               </li>
@@ -107,8 +109,8 @@ export default function AdminOwnersPage() {
         />
         <Input
           type="search"
-          aria-label="Search owners"
-          placeholder="Search owner name, phone or email"
+          aria-label={msg('Search owners')}
+          placeholder={msg('Search owner name, phone or email')}
           value={search}
           onChange={(e) => setSearch(e.target.value)}
           className="pl-9"
@@ -121,9 +123,9 @@ export default function AdminOwnersPage() {
         className={cn('hidden px-4 text-xs font-medium text-muted-foreground md:grid', ROW_GRID)}
         aria-hidden
       >
-        <span>Owner</span>
-        <span>Listings</span>
-        <span>By property type</span>
+        <span>{msg('Owner')}</span>
+        <span>{msg('Listings')}</span>
+        <span>{msg('By property type')}</span>
         <span className="w-32" />
       </div>
 
@@ -144,45 +146,50 @@ export default function AdminOwnersPage() {
               <p className="flex flex-wrap items-center gap-2 font-medium">
                 <span className="truncate">{o.name}</span>
                 <TierBadge tier={o.tier} />
-                {o.roles.includes('agent') && <Badge variant="secondary">agent</Badge>}
-                {o.status === 'suspended' && <Badge variant="danger">Suspended</Badge>}
+                {o.roles.includes('agent') && <Badge variant="secondary">{msg('agent')}</Badge>}
+                {o.status === 'suspended' && <Badge variant="danger">{msg('Suspended')}</Badge>}
               </p>
               <p className="truncate text-xs text-muted-foreground">
-                {[o.phone, o.email].filter(Boolean).join(' · ') || 'No contact'}
+                {[o.phone, o.email].filter(Boolean).join(' · ') || msg('No contact')}
               </p>
             </div>
             <div className="text-sm">
               <span className="text-lg font-bold">{o.listings.total}</span>
-              <span className="block text-xs text-muted-foreground">{o.listings.live} live</span>
+              <span className="block text-xs text-muted-foreground">
+                {msg('{live} live', { live: o.listings.live })}
+              </span>
             </div>
             <ListingTypeChips listings={o.listings} ownerId={o.id} />
             <Button asChild size="sm" variant="outline" className="md:justify-self-end">
-              <Link to={`/admin/listings?owner=${o.id}&status=all`}>View listings</Link>
+              <Link to={`/admin/listings?owner=${o.id}&status=all`}>{msg('View listings')}</Link>
             </Button>
           </li>
         ))}
       </ul>
 
       {data && data.items.length === 0 && (
-        <EmptyState icon={SearchX} title={q ? 'No owners match your search' : 'No owners yet'}>
+        <EmptyState
+          icon={SearchX}
+          title={q ? msg('No owners match your search') : msg('No owners yet')}
+        >
           {q
-            ? 'Try a different name, phone number or email.'
-            : 'Owners appear here once they sign up.'}
+            ? msg('Try a different name, phone number or email.')
+            : msg('Owners appear here once they sign up.')}
         </EmptyState>
       )}
 
       {data && pages > 1 && (
-        <nav aria-label="Pages" className="flex items-center justify-center gap-3">
+        <nav aria-label={msg('Pages')} className="flex items-center justify-center gap-3">
           <Button
             variant="outline"
             size="sm"
             disabled={page <= 1}
             onClick={() => setPage(page - 1)}
           >
-            <ChevronLeft aria-hidden /> Previous
+            <ChevronLeft aria-hidden /> {msg('Previous')}
           </Button>
           <span className="text-sm text-muted-foreground">
-            Page {page} of {pages}
+            {msg('Page {page} of {pages}', { page, pages })}
           </span>
           <Button
             variant="outline"
@@ -190,7 +197,7 @@ export default function AdminOwnersPage() {
             disabled={page >= pages}
             onClick={() => setPage(page + 1)}
           >
-            Next <ChevronRight aria-hidden />
+            {msg('Next')} <ChevronRight aria-hidden />
           </Button>
         </nav>
       )}

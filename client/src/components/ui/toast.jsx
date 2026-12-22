@@ -2,6 +2,7 @@ import { useCallback, useMemo, useRef, useState } from 'react';
 import { CheckCircle2, CircleAlert, X } from 'lucide-react';
 import { ToastContext } from '@/components/ui/toastContext';
 import { cn } from '@/lib/utils';
+import { msg } from '@/i18n';
 
 /** Small confirmation messages in the corner. Screen readers hear them through a live region. */
 export function ToastProvider({ children }) {
@@ -49,7 +50,7 @@ export function ToastProvider({ children }) {
                 type="button"
                 onClick={() => dismiss(t.id)}
                 className="-m-1 rounded-md p-1 text-muted-foreground hover:text-foreground"
-                aria-label="Dismiss"
+                aria-label={msg('Dismiss')}
               >
                 <X className="size-4" aria-hidden />
               </button>

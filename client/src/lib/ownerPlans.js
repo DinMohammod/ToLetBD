@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { api } from '@/lib/api';
+import { msg } from '@/i18n';
 
 /** Owner plans, featured add-ons and the rules. */
 export const useOwnerPlans = () =>
@@ -22,7 +23,7 @@ export const useMyOwnerPlan = (enabled = true) =>
  */
 export function useOwnerPlanLabel(enabled = true) {
   const { data } = useMyOwnerPlan(enabled);
-  return data?.cycle ? 'My Plan' : 'Plan';
+  return data?.cycle ? msg('My Plan') : msg('Plan');
 }
 
 /** Opens the checkout a payment start returned (in-app mock page, or the gateway). */

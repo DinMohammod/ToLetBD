@@ -16,11 +16,12 @@ import { StatCard } from '@/components/ui/dashboard';
 import { EmptyState, LoadingState, PageHeader, Spinner } from '@/components/ui/feedback';
 import { useToast } from '@/components/ui/toastContext';
 import { api } from '@/lib/api';
-import { PACK_STATUS_BADGE, useUserDashboard } from '@/lib/categoryPacks';
+import { PACK_STATUS_BADGE, useUserDashboard, packTypeLabel, packName } from '@/lib/categoryPacks';
 import { goToCheckout } from '@/lib/ownerPlans';
 import { useMySubscription } from '@/lib/subscriptions';
 import { cn } from '@/lib/utils';
 import { formatDate } from '@/lib/formatters';
+import { msg } from '@/i18n';
 
 function PackCard({ pack }) {
   const navigate = useNavigate();
@@ -42,14 +43,17 @@ function PackCard({ pack }) {
       )}
     >
       <div className="flex flex-wrap items-start justify-between gap-2">
-        <Badge variant="visit">{pack.categoryLabel}</Badge>
-        <Badge variant={PACK_STATUS_BADGE[pack.status]}>{PACK_STATUS_LABELS[pack.status]}</Badge>
+        <Badge variant="visit">{packTypeLabel(pack)}</Badge>
+        <Badge variant={PACK_STATUS_BADGE[pack.status]}>
+          {msg(PACK_STATUS_LABELS[pack.status])}
+        </Badge>
       </div>
-      <h3 className="font-semibold">{pack.name}</h3>
+      <h3 className="font-semibold">{packName(pack)}</h3>
       <div className="grid gap-1.5">
         <div className="flex items-baseline justify-between text-sm">
           <span>
-            <strong className="text-lg">{pack.usedUnlocks}</strong> / {pack.unlockLimit} unlocked
+            <strong className="text-lg">{pack.usedUnlocks}</strong>{' '}
+            {msg('/ {unlockLimit} unlocked', { unlockLimit: pack.unlockLimit })}
           </span>
           <span
             className={cn(
@@ -57,13 +61,13 @@ function PackCard({ pack }) {
               pack.remainingUnlocks ? 'text-primary' : 'text-muted-foreground',
             )}
           >
-            {pack.remainingUnlocks} remaining
+            {msg('{remainingUnlocks} remaining', { remainingUnlocks: pack.remainingUnlocks })}
           </span>
         </div>
         <div
           className="h-2.5 overflow-hidden rounded-full bg-muted"
           role="progressbar"
-          aria-label={`${pack.categoryLabel} unlocks used`}
+          aria-label={msg('{categoryLabel} unlocks used', { categoryLabel: packTypeLabel(pack) })}
           aria-valuemin={0}
           aria-valuemax={pack.unlockLimit}
           aria-valuenow={pack.usedUnlocks}
@@ -76,8 +80,11 @@ function PackCard({ pack }) {
       </div>
       <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
         <CalendarClock className="size-3.5" aria-hidden />
-        {pack.status === 'expired' ? 'Expired' : 'Valid until'} {formatDate(pack.expiresAt)} · only
-        for {pack.categoryLabel}
+        {pack.status === 'expired' ? msg('Expired') : msg('Valid until')}{' '}
+        {msg('{date} · only for {categoryLabel}', {
+          date: formatDate(pack.expiresAt),
+          categoryLabel: packTypeLabel(pack),
+        })}
       </p>
       {(pack.remainingUnlocks === 0 || pack.status === 'expired') && (
         <Button
@@ -87,7 +94,9 @@ function PackCard({ pack }) {
           onClick={() => buyAgain.mutate()}
         >
           {buyAgain.isPending ? <Spinner /> : <RefreshCw aria-hidden />}
-          {pack.status === 'exhausted' ? 'Limit reached — Renew / Buy again' : 'Buy again'}
+          {pack.status === 'exhausted'
+            ? msg('Limit reached — Renew / Buy again')
+            : msg('Buy again')}
         </Button>
       )}
     </article>
@@ -95,10 +104,10 @@ function PackCard({ pack }) {
 }
 
 const SOURCE = {
-  pack: { label: 'Free via plan', variant: 'free' },
-  single: { label: 'Single pay', variant: 'secondary' },
-  credit: { label: 'Credit', variant: 'verified' },
-  free: { label: 'Free type', variant: 'outline' },
+  pack: { label: msg('Free via plan'), variant: 'free' },
+  single: { label: msg('Single pay'), variant: 'secondary' },
+  credit: { label: msg('Credit'), variant: 'verified' },
+  free: { label: msg('Free type'), variant: 'outline' },
 };
 
 export default function SeekerDashboardPage() {
@@ -119,35 +128,35 @@ export default function SeekerDashboardPage() {
   return (
     <div className="grid gap-6 sm:gap-8">
       <PageHeader
-        title={`Hi ${user?.name?.split(' ')[0] ?? 'there'}`}
-        description="Your unlock packs and the properties you have unlocked."
+        title={msg('Hi {name}', { name: user?.name?.split(' ')[0] ?? msg('there') })}
+        description={msg('Your unlock packs and the properties you have unlocked.')}
         actions={
           <Button asChild>
             <Link to="/subscriptions">
-              <Package aria-hidden /> Get a pack
+              <Package aria-hidden /> {msg('Get a pack')}
             </Link>
           </Button>
         }
       />
 
       {payment === 'success' && (
-        <Alert variant="success">Payment confirmed. Your pack is ready to use.</Alert>
+        <Alert variant="success">{msg('Payment confirmed. Your pack is ready to use.')}</Alert>
       )}
       {payment === 'failed' && (
-        <Alert variant="destructive">The payment failed. No pack was added.</Alert>
+        <Alert variant="destructive">{msg('The payment failed. No pack was added.')}</Alert>
       )}
-      {payment === 'cancelled' && <Alert>The payment was cancelled.</Alert>}
+      {payment === 'cancelled' && <Alert>{msg('The payment was cancelled.')}</Alert>}
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-3">
-        <StatCard label="Active plans" value={data.stats.activePlans} icon={Layers} />
+        <StatCard label={msg('Active plans')} value={data.stats.activePlans} icon={Layers} />
         <StatCard
-          label="Unlocked properties"
+          label={msg('Unlocked properties')}
           value={data.stats.unlockedProperties}
           icon={Unlock}
           tone="success"
         />
         <StatCard
-          label="Remaining unlocks"
+          label={msg('Remaining unlocks')}
           value={data.stats.remainingUnlocks}
           icon={KeyRound}
           tone="info"
@@ -157,19 +166,21 @@ export default function SeekerDashboardPage() {
 
       <section aria-labelledby="packs-title" className="grid gap-3">
         <h2 id="packs-title" className="text-lg font-semibold">
-          My category subscriptions
+          {msg('My category subscriptions')}
         </h2>
         {packs.length === 0 ? (
           <EmptyState
             icon={Package}
-            title="No packs yet"
+            title={msg('No packs yet')}
             action={
               <Button asChild>
-                <Link to="/subscriptions">See packs</Link>
+                <Link to="/subscriptions">{msg('See packs')}</Link>
               </Button>
             }
           >
-            A pack gives you several free unlocks for one property type, like 5 flats for 30 days.
+            {msg(
+              'A pack gives you several free unlocks for one property type, like 5 flats for 30 days.',
+            )}
           </EmptyState>
         ) : (
           <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
@@ -182,29 +193,29 @@ export default function SeekerDashboardPage() {
 
       <section aria-labelledby="unlocks-title" className="grid gap-3">
         <h2 id="unlocks-title" className="text-lg font-semibold">
-          Unlocked properties
+          {msg('Unlocked properties')}
         </h2>
         {data.unlocks.length === 0 ? (
           <EmptyState
             icon={Search}
-            title="Nothing unlocked yet"
+            title={msg('Nothing unlocked yet')}
             action={
               <Button asChild variant="outline">
-                <Link to="/listings">Browse properties</Link>
+                <Link to="/listings">{msg('Browse properties')}</Link>
               </Button>
             }
           >
-            When you unlock a property, its contact details stay here for good.
+            {msg('When you unlock a property, its contact details stay here for good.')}
           </EmptyState>
         ) : (
           <div className="overflow-x-auto rounded-2xl border bg-card shadow-soft">
             <table className="w-full min-w-[40rem] text-sm">
               <thead className="bg-muted/50 text-left text-xs text-muted-foreground">
                 <tr>
-                  <th className="px-4 py-2.5 font-medium">Property</th>
-                  <th className="px-4 py-2.5 font-medium">Category</th>
-                  <th className="px-4 py-2.5 font-medium">Unlocked by</th>
-                  <th className="px-4 py-2.5 font-medium">Date</th>
+                  <th className="px-4 py-2.5 font-medium">{msg('Property')}</th>
+                  <th className="px-4 py-2.5 font-medium">{msg('Category')}</th>
+                  <th className="px-4 py-2.5 font-medium">{msg('Unlocked by')}</th>
+                  <th className="px-4 py-2.5 font-medium">{msg('Date')}</th>
                   <th className="px-4 py-2.5" />
                 </tr>
               </thead>
@@ -225,7 +236,7 @@ export default function SeekerDashboardPage() {
                         <span className="truncate font-medium">{u.title}</span>
                       </span>
                     </td>
-                    <td className="px-4 py-2.5 whitespace-nowrap">{u.categoryLabel ?? '—'}</td>
+                    <td className="px-4 py-2.5 whitespace-nowrap">{packTypeLabel(u) ?? '—'}</td>
                     <td className="px-4 py-2.5">
                       <Badge variant={(SOURCE[u.source] ?? SOURCE.single).variant}>
                         {(SOURCE[u.source] ?? SOURCE.single).label}
@@ -237,7 +248,7 @@ export default function SeekerDashboardPage() {
                     </td>
                     <td className="px-4 py-2.5 text-right">
                       <Button asChild size="sm" variant="outline">
-                        <Link to={`/listings/${u.listingId}`}>View contact</Link>
+                        <Link to={`/listings/${u.listingId}`}>{msg('View contact')}</Link>
                       </Button>
                     </td>
                   </tr>
@@ -250,7 +261,7 @@ export default function SeekerDashboardPage() {
 
       <section aria-labelledby="activity-title" className="grid gap-4">
         <h2 id="activity-title" className="text-lg font-semibold">
-          Saved, visits and payments
+          {msg('Saved, visits and payments')}
         </h2>
         <div id="saved" className="min-w-0 scroll-mt-24">
           <SavedPropertiesCard />
@@ -270,9 +281,9 @@ export default function SeekerDashboardPage() {
       )}
 
       <p className="text-sm text-muted-foreground">
-        Profile, contact numbers and password are in{' '}
+        {msg('Profile, contact numbers and password are in')}
         <Link to="/account" className="font-medium text-primary hover:underline">
-          My account
+          {msg('My account')}
         </Link>
         .
       </p>

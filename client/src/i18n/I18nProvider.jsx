@@ -14,9 +14,12 @@ export function I18nProvider({ children }) {
     return l;
   });
 
+  // Some labels are built once when the app loads, so a language change reloads the page; the
+  // signed-in session and the current address are kept.
   const setLang = useCallback((next) => {
     persistLang(next);
     setLangState(next);
+    window.location.reload();
   }, []);
 
   const value = useMemo(

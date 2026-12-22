@@ -8,6 +8,7 @@ import { api } from '@/lib/api';
 import { AdminNav } from './AdminNav';
 import { LoadingState } from '@/components/ui/feedback';
 import { formatDateTime } from '@/lib/formatters';
+import { msg } from '@/i18n';
 
 const shortId = (id) => (id ? String(id).slice(-6) : '');
 
@@ -45,29 +46,31 @@ export default function AdminAuditPage() {
     <div className="grid gap-5 sm:gap-6">
       <AdminNav />
       <div>
-        <h1 className="text-xl font-semibold sm:text-2xl">Audit logs</h1>
+        <h1 className="text-xl font-semibold sm:text-2xl">{msg('Audit logs')}</h1>
         <p className="mt-1 text-sm text-muted-foreground">
-          Append-only record of sign-ins, moderation decisions, pricing updates, and admin actions.
+          {msg(
+            'Append-only record of sign-ins, moderation decisions, pricing updates, and admin actions.',
+          )}
         </p>
       </div>
 
       <Input
         type="search"
-        placeholder="Filter by exact action (e.g. admin.user_roles_changed)"
+        placeholder={msg('Filter by exact action (e.g. admin.user_roles_changed)')}
         value={action}
         onChange={(e) => {
           setAction(e.target.value);
           setPage(1);
         }}
         className="w-full sm:max-w-md"
-        aria-label="Filter by action"
+        aria-label={msg('Filter by action')}
       />
 
       {error && <Alert variant="destructive">{error.message}</Alert>}
       {isLoading && <LoadingState />}
       {empty && (
         <p className="rounded-2xl border border-dashed bg-card/60 p-8 text-center text-sm text-muted-foreground">
-          No audit entries found.
+          {msg('No audit entries found.')}
         </p>
       )}
 
@@ -103,11 +106,11 @@ export default function AdminAuditPage() {
           <table className="w-full text-sm">
             <thead className="bg-muted/50 text-left">
               <tr>
-                <th className="px-4 py-3 font-medium">Time</th>
-                <th className="px-4 py-3 font-medium">Actor</th>
-                <th className="px-4 py-3 font-medium">Action</th>
-                <th className="px-4 py-3 font-medium">Target</th>
-                <th className="px-4 py-3 font-medium">Details</th>
+                <th className="px-4 py-3 font-medium">{msg('Time')}</th>
+                <th className="px-4 py-3 font-medium">{msg('Actor')}</th>
+                <th className="px-4 py-3 font-medium">{msg('Action')}</th>
+                <th className="px-4 py-3 font-medium">{msg('Target')}</th>
+                <th className="px-4 py-3 font-medium">{msg('Details')}</th>
               </tr>
             </thead>
             <tbody>
@@ -142,18 +145,16 @@ export default function AdminAuditPage() {
           disabled={page <= 1}
           onClick={() => setPage((p) => p - 1)}
         >
-          Previous
+          {msg('Previous')}
         </Button>
-        <span>
-          Page {page} of {pages}
-        </span>
+        <span>{msg('Page {page} of {pages}', { page, pages })}</span>
         <Button
           variant="outline"
           size="sm"
           disabled={page >= pages}
           onClick={() => setPage((p) => p + 1)}
         >
-          Next
+          {msg('Next')}
         </Button>
       </div>
     </div>

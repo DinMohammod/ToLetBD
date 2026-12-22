@@ -11,6 +11,7 @@ import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { homePathFor, useAuth } from '@/auth/context';
 import { api } from '@/lib/api';
+import { msg } from '@/i18n';
 
 const schema = z.object({ code: totpCodeSchema });
 
@@ -31,7 +32,7 @@ function SetupQrCode({ value }) {
   return (
     <img
       src={src}
-      alt="QR code to scan with your authenticator app"
+      alt={msg('QR code to scan with your authenticator app')}
       width={200}
       height={200}
       className="mx-auto rounded-lg border bg-white p-2"
@@ -75,15 +76,17 @@ export default function TwoFactorPage() {
 
   return (
     <AuthCard
-      title={mode === 'setup' ? 'Set up two-factor sign-in' : 'Two-factor sign-in'}
+      title={mode === 'setup' ? 'Set up two-factor sign-in' : msg('Two-factor sign-in')}
       description={
         mode === 'setup'
-          ? 'Admin accounts need an authenticator app (Google Authenticator, Microsoft Authenticator or similar).'
-          : 'Enter the 6-digit code from your authenticator app.'
+          ? msg(
+              'Admin accounts need an authenticator app (Google Authenticator, Microsoft Authenticator or similar).',
+            )
+          : msg('Enter the 6-digit code from your authenticator app.')
       }
       footer={
         <Link to="/login?as=admin" className="font-medium text-primary hover:underline">
-          Back to Admin Sign In
+          {msg('Back to Admin Sign In')}
         </Link>
       }
     >
@@ -92,38 +95,39 @@ export default function TwoFactorPage() {
         {mode === 'setup' && setup && (
           <div className="grid gap-2 rounded-lg border bg-muted/40 p-4 text-sm">
             <p>
-              1. Open Google Authenticator (or a similar app) on your phone, tap <strong>+</strong>{' '}
-              and scan this QR code:
+              {msg('1. Open Google Authenticator (or a similar app) on your phone, tap')}{' '}
+              <strong>+</strong>
+              {msg('and scan this QR code:')}
             </p>
             <SetupQrCode value={setup.otpauthUrl} />
             <p className="text-muted-foreground">
-              Can't scan it? Add the account with this key instead:
+              {msg("Can't scan it? Add the account with this key instead:")}
             </p>
             <code className="rounded bg-background px-2 py-1 font-mono text-base tracking-wider break-all">
               {setup.secret}
             </code>
             <p>
-              On a phone you can also{' '}
+              {msg('On a phone you can also')}
               <a href={setup.otpauthUrl} className="font-medium text-primary underline">
-                open it in your authenticator app
+                {msg('open it in your authenticator app')}
               </a>
               .
             </p>
-            <p>2. Enter the 6-digit code the app shows.</p>
+            <p>{msg('2. Enter the 6-digit code the app shows.')}</p>
           </div>
         )}
         <FormField
           id="code"
-          label="Authenticator code"
+          label={msg('Authenticator code')}
           inputMode="numeric"
           autoComplete="one-time-code"
-          placeholder="6-digit code"
+          placeholder={msg('6-digit code')}
           maxLength={6}
           registration={register('code')}
           error={errors.code?.message}
         />
         <Button type="submit" disabled={isSubmitting || (mode === 'setup' && !setup)}>
-          {isSubmitting ? 'Checking...' : 'Continue'}
+          {isSubmitting ? msg('Checking...') : msg('Continue')}
         </Button>
       </form>
     </AuthCard>

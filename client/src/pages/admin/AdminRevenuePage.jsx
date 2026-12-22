@@ -30,18 +30,34 @@ import { api } from '@/lib/api';
 import { cn } from '@/lib/utils';
 import { AdminNav } from './AdminNav';
 import { formatDateTime, formatNumber } from '@/lib/formatters';
+import { msg } from '@/i18n';
 
 const PERIODS = [
-  { key: 'daily', label: 'Daily', window: 'last 30 days', previous: 'previous 30 days' },
-  { key: 'monthly', label: 'Monthly', window: 'last 12 months', previous: 'previous 12 months' },
-  { key: 'yearly', label: 'Yearly', window: 'last 5 years', previous: 'previous 5 years' },
+  {
+    key: 'daily',
+    label: msg('Daily'),
+    window: msg('last 30 days'),
+    previous: msg('previous 30 days'),
+  },
+  {
+    key: 'monthly',
+    label: msg('Monthly'),
+    window: msg('last 12 months'),
+    previous: msg('previous 12 months'),
+  },
+  {
+    key: 'yearly',
+    label: msg('Yearly'),
+    window: msg('last 5 years'),
+    previous: msg('previous 5 years'),
+  },
 ];
 const SOURCE_PILLS = [
-  { key: 'all', label: 'All' },
-  { key: 'user_unlock', label: 'User Unlocks' },
-  { key: 'user_subscription', label: 'User Plans' },
-  { key: 'owner_subscription', label: 'Owner Plans' },
-  { key: 'featured_addon', label: 'Featured Ads' },
+  { key: 'all', label: msg('All') },
+  { key: 'user_unlock', label: msg('User Unlocks') },
+  { key: 'user_subscription', label: msg('User Plans') },
+  { key: 'owner_subscription', label: msg('Owner Plans') },
+  { key: 'featured_addon', label: msg('Featured Ads') },
 ];
 
 function Pills({ items, value, onChange, label }) {
@@ -70,13 +86,13 @@ function Pills({ items, value, onChange, label }) {
 
 /** "+12% vs previous 30 days", with an arrow so the direction never relies on colour. */
 function Change({ value, previous }) {
-  if (value === null || value === undefined) return <>New this period</>;
+  if (value === null || value === undefined) return <>{msg('New this period')}</>;
   const Icon = value >= 0 ? ArrowUpRight : ArrowDownRight;
   return (
     <span className="inline-flex items-center gap-0.5">
       <Icon className="size-3.5" aria-hidden />
       {value > 0 ? '+' : ''}
-      {value}% vs {previous}
+      {msg('{value}% vs {previous}', { value, previous })}
     </span>
   );
 }
@@ -129,7 +145,7 @@ function Ledger({ range }) {
       a.download = `toletbd-revenue-${new Date().toISOString().slice(0, 10)}.csv`;
       a.click();
       URL.revokeObjectURL(url);
-      toast('CSV downloaded.');
+      toast(msg('CSV downloaded.'));
     } catch (err) {
       toast(err.message, { variant: 'error' });
     } finally {
@@ -142,15 +158,15 @@ function Ledger({ range }) {
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h2 id="ledger-title" className="text-lg font-semibold">
-            Transaction ledger
+            {msg('Transaction ledger')}
           </h2>
           <p className="text-sm text-muted-foreground">
-            Every paid or refunded payment from users and owners, newest first
+            {msg('Every paid or refunded payment from users and owners, newest first')}
             {range.from ? ` (${range.from} to ${range.to})` : ''}.
           </p>
         </div>
         <Button variant="outline" size="sm" disabled={exporting} onClick={exportCsv}>
-          {exporting ? <Spinner /> : <Download aria-hidden />} Export CSV
+          {exporting ? <Spinner /> : <Download aria-hidden />} {msg('Export CSV')}
         </Button>
       </div>
 
@@ -162,42 +178,42 @@ function Ledger({ range }) {
           />
           <Input
             type="search"
-            aria-label="Search transactions"
-            placeholder="Payer name, phone, email or transaction ID"
+            aria-label={msg('Search transactions')}
+            placeholder={msg('Payer name, phone, email or transaction ID')}
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             className="pl-9"
           />
         </div>
         <NativeSelect
-          aria-label="Payer role"
+          aria-label={msg('Payer role')}
           value={role}
           onChange={(e) => setRole(e.target.value)}
         >
-          <option value="all">All payers</option>
-          <option value="user">Users</option>
-          <option value="owner">Owners</option>
+          <option value="all">{msg('All payers')}</option>
+          <option value="user">{msg('Users')}</option>
+          <option value="owner">{msg('Owners')}</option>
         </NativeSelect>
         <NativeSelect
-          aria-label="Source"
+          aria-label={msg('Source')}
           value={source}
           onChange={(e) => setSource(e.target.value)}
         >
-          <option value="all">All sources</option>
+          <option value="all">{msg('All sources')}</option>
           {REVENUE_SOURCES.map((s) => (
             <option key={s} value={s}>
-              {REVENUE_SOURCE_LABELS[s]}
+              {msg(REVENUE_SOURCE_LABELS[s])}
             </option>
           ))}
         </NativeSelect>
         <NativeSelect
-          aria-label="Status"
+          aria-label={msg('Status')}
           value={status}
           onChange={(e) => setStatus(e.target.value)}
         >
-          <option value="all">Paid & refunded</option>
-          <option value="paid">Paid</option>
-          <option value="refunded">Refunded</option>
+          <option value="all">{msg('Paid & refunded')}</option>
+          <option value="paid">{msg('Paid')}</option>
+          <option value="refunded">{msg('Refunded')}</option>
         </NativeSelect>
       </div>
 
@@ -218,13 +234,13 @@ function Ledger({ range }) {
         <table className="w-full min-w-[56rem] text-sm">
           <thead className="bg-muted/50 text-left text-xs text-muted-foreground">
             <tr>
-              <th className="px-4 py-2.5 font-medium">Date</th>
-              <th className="px-4 py-2.5 font-medium">Transaction ID</th>
-              <th className="px-4 py-2.5 font-medium">Payer</th>
-              <th className="px-4 py-2.5 font-medium">Source</th>
-              <th className="px-4 py-2.5 font-medium">Item / plan</th>
-              <th className="px-4 py-2.5 text-right font-medium">Amount</th>
-              <th className="px-4 py-2.5 font-medium">Status</th>
+              <th className="px-4 py-2.5 font-medium">{msg('Date')}</th>
+              <th className="px-4 py-2.5 font-medium">{msg('Transaction ID')}</th>
+              <th className="px-4 py-2.5 font-medium">{msg('Payer')}</th>
+              <th className="px-4 py-2.5 font-medium">{msg('Source')}</th>
+              <th className="px-4 py-2.5 font-medium">{msg('Item / plan')}</th>
+              <th className="px-4 py-2.5 text-right font-medium">{msg('Amount')}</th>
+              <th className="px-4 py-2.5 font-medium">{msg('Status')}</th>
             </tr>
           </thead>
           <tbody>
@@ -246,7 +262,7 @@ function Ledger({ range }) {
                   <span className="flex flex-wrap items-center gap-1.5">
                     <span className="font-medium">{t.payer.name}</span>
                     <Badge variant={t.payer.role === 'owner' ? 'visit' : 'secondary'}>
-                      {t.payer.role === 'owner' ? 'Owner' : 'User'}
+                      {t.payer.role === 'owner' ? msg('Owner') : msg('User')}
                     </Badge>
                   </span>
                   <span className="block text-xs text-muted-foreground">
@@ -271,7 +287,7 @@ function Ledger({ range }) {
                 </td>
                 <td className="px-4 py-2.5">
                   <Badge variant={t.status === 'refunded' ? 'danger' : 'free'}>
-                    {t.status === 'refunded' ? 'Refunded' : 'Paid'}
+                    {t.status === 'refunded' ? msg('Refunded') : msg('Paid')}
                   </Badge>
                 </td>
               </tr>
@@ -280,22 +296,22 @@ function Ledger({ range }) {
         </table>
       </div>
       {data && data.items.length === 0 && (
-        <EmptyState icon={SearchX} title="No transactions match">
-          Try another search, source or date range.
+        <EmptyState icon={SearchX} title={msg('No transactions match')}>
+          {msg('Try another search, source or date range.')}
         </EmptyState>
       )}
       {data && pages > 1 && (
-        <nav aria-label="Pages" className="flex items-center justify-center gap-3">
+        <nav aria-label={msg('Pages')} className="flex items-center justify-center gap-3">
           <Button
             variant="outline"
             size="sm"
             disabled={page <= 1}
             onClick={() => setPage(page - 1)}
           >
-            <ChevronLeft aria-hidden /> Previous
+            <ChevronLeft aria-hidden /> {msg('Previous')}
           </Button>
           <span className="text-sm text-muted-foreground">
-            Page {page} of {pages}
+            {msg('Page {page} of {pages}', { page, pages })}
           </span>
           <Button
             variant="outline"
@@ -303,7 +319,7 @@ function Ledger({ range }) {
             disabled={page >= pages}
             onClick={() => setPage(page + 1)}
           >
-            Next <ChevronRight aria-hidden />
+            {msg('Next')} <ChevronRight aria-hidden />
           </Button>
         </nav>
       )}
@@ -336,7 +352,7 @@ export default function AdminRevenuePage() {
   const s = summary.data;
   const series = source === 'all' ? SERIES : SERIES.filter((x) => x.source === source);
   const windowLabel = custom ? `${range.from} to ${range.to}` : p.window;
-  const previousLabel = custom ? 'previous period' : p.previous;
+  const previousLabel = custom ? msg('previous period') : p.previous;
   const hasIncome = chart.data?.buckets.some((b) => b.total > 0);
 
   return (
@@ -344,13 +360,14 @@ export default function AdminRevenuePage() {
       <AdminNav />
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-xl font-semibold sm:text-2xl">Revenue &amp; Income Analytics</h1>
+          <h1 className="text-xl font-semibold sm:text-2xl">{msg('Revenue & Income Analytics')}</h1>
           <p className="mt-1 text-sm text-muted-foreground">
-            Every payment from users and owners: unlocks, packs, owner plans and featured boosts.
-            Times are Bangladesh time.
+            {msg(
+              'Every payment from users and owners: unlocks, packs, owner plans and featured boosts. Times are Bangladesh time.',
+            )}
           </p>
         </div>
-        <Pills items={PERIODS} value={period} onChange={setPeriod} label="Time frame" />
+        <Pills items={PERIODS} value={period} onChange={setPeriod} label={msg('Time frame')} />
       </div>
 
       <form
@@ -361,7 +378,7 @@ export default function AdminRevenuePage() {
         }}
       >
         <label className="grid gap-1 text-xs text-muted-foreground">
-          From
+          {msg('From')}
           <Input
             type="date"
             value={draft.from}
@@ -371,7 +388,7 @@ export default function AdminRevenuePage() {
           />
         </label>
         <label className="grid gap-1 text-xs text-muted-foreground">
-          To
+          {msg('To')}
           <Input
             type="date"
             value={draft.to}
@@ -381,7 +398,7 @@ export default function AdminRevenuePage() {
           />
         </label>
         <Button type="submit" size="sm" disabled={!draft.from || !draft.to}>
-          Apply range
+          {msg('Apply range')}
         </Button>
         {custom && (
           <Button
@@ -393,11 +410,11 @@ export default function AdminRevenuePage() {
               setDraft({ from: '', to: '' });
             }}
           >
-            Clear
+            {msg('Clear')}
           </Button>
         )}
         <span className="ml-auto text-sm text-muted-foreground">
-          Showing <strong className="text-foreground">{windowLabel}</strong>
+          {msg('Showing')} <strong className="text-foreground">{windowLabel}</strong>
         </span>
       </form>
 
@@ -405,7 +422,7 @@ export default function AdminRevenuePage() {
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
         <StatCard
-          label="Total income"
+          label={msg('Total income')}
           value={s ? taka(s.totalRevenue) : undefined}
           hint={s && <Change value={s.change.totalRevenue} previous={previousLabel} />}
           icon={BadgeDollarSign}
@@ -413,7 +430,7 @@ export default function AdminRevenuePage() {
           className="col-span-2 lg:col-span-1"
         />
         <StatCard
-          label="User income"
+          label={msg('User income')}
           value={s ? taka(s.userRevenue) : undefined}
           hint={s && <Change value={s.change.userRevenue} previous={previousLabel} />}
           icon={UserRound}
@@ -421,7 +438,7 @@ export default function AdminRevenuePage() {
           loading={!s}
         />
         <StatCard
-          label="Owner income"
+          label={msg('Owner income')}
           value={s ? taka(s.ownerRevenue) : undefined}
           hint={s && <Change value={s.change.ownerRevenue} previous={previousLabel} />}
           icon={Building2}
@@ -429,15 +446,15 @@ export default function AdminRevenuePage() {
           loading={!s}
         />
         <StatCard
-          label="Net income"
+          label={msg('Net income')}
           value={s ? taka(s.netRevenue) : undefined}
-          hint={s && `Refunds ${taka(s.refunds)}`}
+          hint={s && msg('Refunds {taka}', { taka: taka(s.refunds) })}
           icon={Wallet}
           tone="warning"
           loading={!s}
         />
         <StatCard
-          label="Paid transactions"
+          label={msg('Paid transactions')}
           value={s ? formatNumber(s.transactions) : undefined}
           hint={s && <Change value={s.change.transactions} previous={previousLabel} />}
           icon={Receipt}
@@ -453,7 +470,7 @@ export default function AdminRevenuePage() {
         >
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 id="trend-title" className="font-semibold">
-              Income over time{' '}
+              {msg('Income over time')}
               <span className="font-normal text-muted-foreground">
                 · {p.label.toLowerCase()}, {windowLabel}
               </span>
@@ -464,10 +481,15 @@ export default function AdminRevenuePage() {
               aria-pressed={tableView}
               onClick={() => setTableView((v) => !v)}
             >
-              <Table2 aria-hidden /> {tableView ? 'Show chart' : 'Show table'}
+              <Table2 aria-hidden /> {tableView ? msg('Show chart') : msg('Show table')}
             </Button>
           </div>
-          <Pills items={SOURCE_PILLS} value={source} onChange={setSource} label="Income stream" />
+          <Pills
+            items={SOURCE_PILLS}
+            value={source}
+            onChange={setSource}
+            label={msg('Income stream')}
+          />
           {series.length > 1 && <Legend series={series} />}
           {chart.error && <Alert variant="destructive">{chart.error.message}</Alert>}
           {!chart.data ? (
@@ -478,7 +500,7 @@ export default function AdminRevenuePage() {
                 <thead className="sticky top-0 bg-muted text-left text-xs text-muted-foreground">
                   <tr>
                     <th className="px-3 py-2 font-medium">
-                      {{ daily: 'Day', monthly: 'Month', yearly: 'Year' }[period]}
+                      {{ daily: msg('Day'), monthly: msg('Month'), yearly: msg('Year') }[period]}
                     </th>
                     {series.map((x) => (
                       <th key={x.field} className="px-3 py-2 text-right font-medium">
@@ -486,7 +508,7 @@ export default function AdminRevenuePage() {
                       </th>
                     ))}
                     {series.length > 1 && (
-                      <th className="px-3 py-2 text-right font-medium">Total</th>
+                      <th className="px-3 py-2 text-right font-medium">{msg('Total')}</th>
                     )}
                   </tr>
                 </thead>
@@ -510,8 +532,8 @@ export default function AdminRevenuePage() {
               </table>
             </div>
           ) : !hasIncome ? (
-            <EmptyState icon={BadgeDollarSign} title="No income in this period">
-              Payments will show here as soon as they are confirmed.
+            <EmptyState icon={BadgeDollarSign} title={msg('No income in this period')}>
+              {msg('Payments will show here as soon as they are confirmed.')}
             </EmptyState>
           ) : (
             <StackedTrendChart buckets={chart.data.buckets} series={series} />
@@ -524,20 +546,22 @@ export default function AdminRevenuePage() {
         >
           <div>
             <h2 id="share-title" className="font-semibold">
-              Where income comes from
+              {msg('Where income comes from')}
             </h2>
-            <p className="text-xs text-muted-foreground">Share of total income, {windowLabel}.</p>
+            <p className="text-xs text-muted-foreground">
+              {msg('Share of total income, {windowLabel}.', { windowLabel })}
+            </p>
           </div>
           {s ? (
             <>
               <SourceShareList bySource={s.bySource} total={s.totalRevenue} />
               <div className="grid grid-cols-2 gap-2 border-t pt-3 text-sm">
                 <div>
-                  <p className="text-xs text-muted-foreground">Users</p>
+                  <p className="text-xs text-muted-foreground">{msg('Users')}</p>
                   <p className="font-semibold tabular-nums">{taka(s.userRevenue)}</p>
                 </div>
                 <div>
-                  <p className="text-xs text-muted-foreground">Owners</p>
+                  <p className="text-xs text-muted-foreground">{msg('Owners')}</p>
                   <p className="font-semibold tabular-nums">{taka(s.ownerRevenue)}</p>
                 </div>
               </div>

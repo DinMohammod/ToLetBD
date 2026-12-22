@@ -1,5 +1,6 @@
 import { NavLink } from 'react-router';
 import { cn } from '@/lib/utils';
+import { msg } from '@/i18n';
 
 const tabClass = ({ isActive }) =>
   cn(
@@ -12,46 +13,46 @@ const tabClass = ({ isActive }) =>
 /** Tabs between admin sections. Scrolls sideways on small phones if more sections are added. */
 export function AdminNav() {
   return (
-    <nav aria-label="Admin sections" className="-mx-1 overflow-x-auto px-1">
+    <nav aria-label={msg('Admin sections')} className="-mx-1 overflow-x-auto px-1">
       <div className="inline-flex gap-1 rounded-xl border bg-muted/70 p-1">
         <NavLink to="/admin" end className={tabClass}>
-          Overview
+          {msg('Overview')}
         </NavLink>
         <NavLink to="/admin/revenue" className={tabClass}>
-          Revenue
+          {msg('Revenue')}
         </NavLink>
         <NavLink to="/admin/users" className={tabClass}>
-          Users
+          {msg('Users')}
         </NavLink>
         <NavLink to="/admin/owners" className={tabClass}>
-          Owners
+          {msg('Owners')}
         </NavLink>
         <NavLink to="/admin/listings" className={tabClass}>
-          Listings
+          {msg('Listings')}
         </NavLink>
         <NavLink to="/admin/catalog" className={tabClass}>
-          Categories and forms
+          {msg('Categories and forms')}
         </NavLink>
         <NavLink to="/admin/locations" className={tabClass}>
-          Areas
+          {msg('Areas')}
         </NavLink>
         <NavLink to="/admin/pricing" className={tabClass}>
-          Pricing
+          {msg('Pricing')}
         </NavLink>
         <NavLink to="/admin/subscriptions" className={tabClass}>
-          Seeker packs
+          {msg('Seeker packs')}
         </NavLink>
         <NavLink to="/admin/owner-subscriptions" className={tabClass}>
-          Owner Subscriptions
+          {msg('Owner Subscriptions')}
         </NavLink>
         <NavLink to="/admin/verifications" className={tabClass}>
-          Verifications
+          {msg('Verifications')}
         </NavLink>
         <NavLink to="/admin/complaints" className={tabClass}>
-          Complaint reviews
+          {msg('Complaint reviews')}
         </NavLink>
         <NavLink to="/admin/audit" className={tabClass}>
-          Audit logs
+          {msg('Audit logs')}
         </NavLink>
       </div>
     </nav>

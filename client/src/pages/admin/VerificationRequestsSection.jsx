@@ -18,6 +18,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { api } from '@/lib/api';
 import { AdminNav } from './AdminNav';
 import { LoadingState } from '@/components/ui/feedback';
+import { msg } from '@/i18n';
 
 const VERIF_BADGE = {
   pending: 'locked',
@@ -53,7 +54,7 @@ function VerificationRow({ item, onFeedback }) {
       queryClient.invalidateQueries({ queryKey: ['admin-overview'] });
       onFeedback({
         ok: true,
-        text: action === 'approve' ? 'Verification approved.' : 'Verification rejected.',
+        text: action === 'approve' ? msg('Verification approved.') : msg('Verification rejected.'),
       });
     },
     onError: (err) => setRowError(err.details?.[0]?.message || err.message),
@@ -65,12 +66,14 @@ function VerificationRow({ item, onFeedback }) {
         <div className="min-w-0">
           <p className="font-semibold">
             {item.targetType === VERIFICATION_TARGET.OWNER
-              ? `Owner: ${item.owner?.name ?? 'Owner'}`
-              : item.listing?.title || 'Listing'}
+              ? msg('Owner: {value}', { value: item.owner?.name ?? 'Owner' })
+              : item.listing?.title || msg('Listing')}
           </p>
           <p className="text-xs text-muted-foreground">
-            {item.owner?.name ?? 'Owner'} · Requested:{' '}
-            {VERIFICATION_LEVEL_LABELS[item.requestedLevel]}
+            {item.owner?.name ?? msg('Owner')}{' '}
+            {msg('· Requested: {value}', {
+              value: msg(VERIFICATION_LEVEL_LABELS[item.requestedLevel]),
+            })}
             {item.listing && (
               <>
                 {' · '}
@@ -78,7 +81,7 @@ function VerificationRow({ item, onFeedback }) {
                   to={`/admin/listings/${item.listing.id}`}
                   className="text-primary hover:underline"
                 >
-                  Review listing
+                  {msg('Review listing')}
                 </Link>
               </>
             )}
@@ -89,7 +92,9 @@ function VerificationRow({ item, onFeedback }) {
 
       <p className="rounded-lg border bg-muted/30 p-2.5">{item.note}</p>
       {item.reviewNote && (
-        <p className="text-xs text-muted-foreground">Admin note: {item.reviewNote}</p>
+        <p className="text-xs text-muted-foreground">
+          {msg('Admin note: {reviewNote}', { reviewNote: item.reviewNote })}
+        </p>
       )}
       {rowError && <Alert variant="destructive">{rowError}</Alert>}
 
@@ -100,7 +105,7 @@ function VerificationRow({ item, onFeedback }) {
             disabled={review.isPending}
             onClick={() => review.mutate({ action: 'approve', reviewNote: '' })}
           >
-            Approve
+            {msg('Approve')}
           </Button>
           <Button
             size="sm"
@@ -108,7 +113,7 @@ function VerificationRow({ item, onFeedback }) {
             disabled={review.isPending}
             onClick={() => setRejecting(true)}
           >
-            Reject
+            {msg('Reject')}
           </Button>
         </div>
       )}
@@ -125,13 +130,13 @@ function VerificationRow({ item, onFeedback }) {
           <Textarea
             rows={2}
             maxLength={500}
-            placeholder="Reason for rejecting this request (at least 5 characters)"
+            placeholder={msg('Reason for rejecting this request (at least 5 characters)')}
             value={note}
             onChange={(e) => setNote(e.target.value)}
           />
           <div className="flex gap-2">
             <Button size="sm" type="submit" disabled={review.isPending || note.trim().length < 5}>
-              Confirm reject
+              {msg('Confirm reject')}
             </Button>
             <Button
               size="sm"
@@ -143,7 +148,7 @@ function VerificationRow({ item, onFeedback }) {
                 setRowError('');
               }}
             >
-              Cancel
+              {msg('Cancel')}
             </Button>
           </div>
         </form>
@@ -170,11 +175,15 @@ export function VerificationRequestsSection() {
     <section className="grid gap-3 border-t pt-6">
       <div>
         <h2 className="flex flex-wrap items-center gap-2 text-lg font-semibold">
-          Other verification requests
-          {pendingCount > 0 && <Badge variant={VERIF_BADGE.pending}>{pendingCount} pending</Badge>}
+          {msg('Other verification requests')}
+          {pendingCount > 0 && (
+            <Badge variant={VERIF_BADGE.pending}>
+              {msg('{pendingCount} pending', { pendingCount })}
+            </Badge>
+          )}
         </h2>
         <p className="mt-1 text-sm text-muted-foreground">
-          Note-based requests from owners, such as a site visit for one listing.
+          {msg('Note-based requests from owners, such as a site visit for one listing.')}
         </p>
       </div>
       {feedback && <Alert variant={feedback.ok ? 'success' : 'destructive'}>{feedback.text}</Alert>}
@@ -182,7 +191,7 @@ export function VerificationRequestsSection() {
       {verifications.isLoading && <LoadingState className="justify-start py-4" />}
       {!verifications.isLoading && !verifications.error && verifications.data?.length === 0 && (
         <p className="rounded-2xl border border-dashed bg-card/60 p-6 text-center text-sm text-muted-foreground">
-          No verification requests yet.
+          {msg('No verification requests yet.')}
         </p>
       )}
       {verifications.data?.length > 0 && (

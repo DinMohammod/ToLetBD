@@ -2,7 +2,7 @@ import { Link } from 'react-router';
 import { Building2, Mail, MapPin, Phone, ShieldAlert } from 'lucide-react';
 import { SITE } from '@/lib/site';
 import { useRole } from '@/auth/context';
-import { useI18n } from '@/i18n';
+import { useI18n, msg } from '@/i18n';
 
 /** Simple brand marks (lucide no longer ships brand logos). */
 const SOCIAL_ICONS = {
@@ -113,7 +113,7 @@ export function SiteFooter() {
           ))}
           <li className="mt-1 flex items-start gap-2 rounded-xl border border-warning/40 bg-warning/10 p-3 text-xs leading-relaxed text-[oklch(0.42_0.1_60)]">
             <ShieldAlert className="mt-0.5 size-4 shrink-0" aria-hidden />
-            Never pay before visiting a property.
+            {msg('Never pay before visiting a property.')}
           </li>
         </FooterColumn>
 

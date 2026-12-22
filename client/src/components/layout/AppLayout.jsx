@@ -16,7 +16,7 @@ import {
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { homePathFor, useAuth, useRole } from '@/auth/context';
-import { useI18n } from '@/i18n';
+import { useI18n, msg } from '@/i18n';
 import { RouteMeta } from '@/lib/meta';
 import { scrollToLinkHash } from '@/lib/scroll';
 import { LanguageToggle } from './LanguageToggle';
@@ -57,7 +57,7 @@ export function UserAvatar({ user, srcOverride, className }) {
     return (
       <img
         src={src}
-        alt={user?.name ? `${user.name} avatar` : 'Profile avatar'}
+        alt={user?.name ? `${user.name} avatar` : msg('Profile avatar')}
         onError={() => setFailedSrc(src)}
         className={cn('size-8 shrink-0 rounded-full border object-cover', className)}
       />
@@ -294,7 +294,7 @@ export function AppLayout() {
           {isAuthenticated ? (
             <>
               {/* Tablet and desktop: core links in the bar, the rest in the Account dropdown */}
-              <nav className="hidden items-center gap-1 md:flex" aria-label="Main">
+              <nav className="hidden items-center gap-1 md:flex" aria-label={msg('Main')}>
                 {bar.map((l) => (
                   <NavLink key={l.to} to={l.to} end={l.end} className={navClass}>
                     {l.label}
@@ -320,7 +320,7 @@ export function AppLayout() {
               </div>
             </>
           ) : (
-            <nav className="flex shrink-0 items-center gap-1" aria-label="Main">
+            <nav className="flex shrink-0 items-center gap-1" aria-label={msg('Main')}>
               <NavLink to="/listings" className={(s) => cn(navClass(s), 'hidden sm:block')}>
                 {t('nav.browse')}
               </NavLink>
@@ -345,7 +345,7 @@ export function AppLayout() {
           <nav
             id="mobile-menu"
             className="animate-in border-t bg-background px-4 pt-2 pb-4 shadow-lift duration-150 fade-in slide-in-from-top-1 md:hidden"
-            aria-label="Main"
+            aria-label={msg('Main')}
           >
             <div className="mb-1 flex items-center gap-3 rounded-xl bg-secondary/60 px-3 py-2.5">
               <UserAvatar user={user} className="size-10 text-sm" />

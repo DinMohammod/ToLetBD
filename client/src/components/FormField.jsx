@@ -3,6 +3,7 @@ import { Eye, EyeOff } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { cn } from '@/lib/utils';
+import { msg, translateText } from '@/i18n';
 
 /** Label + input + error message, wired to react-hook-form's register(). */
 export function FormField({
@@ -39,7 +40,7 @@ export function FormField({
           <button
             type="button"
             onClick={() => setShowPassword((v) => !v)}
-            aria-label={showPassword ? 'Hide password' : 'Show password'}
+            aria-label={showPassword ? msg('Hide password') : msg('Show password')}
             aria-pressed={showPassword}
             className="absolute top-1/2 right-2 -translate-y-1/2 rounded-sm p-1 text-muted-foreground hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
           >
@@ -55,7 +56,7 @@ export function FormField({
       )}
       {error ? (
         <p id={`${id}-error`} className="text-sm text-destructive">
-          {error}
+          {translateText(error)}
         </p>
       ) : hint ? (
         <p id={`${id}-hint`} className="text-xs text-muted-foreground">

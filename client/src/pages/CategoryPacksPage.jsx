@@ -10,43 +10,51 @@ import { LoadingState, PageHeader, Spinner } from '@/components/ui/feedback';
 import { NativeSelect } from '@/components/ui/select';
 import { api } from '@/lib/api';
 import { t } from '@/lib/catalog';
-import { usePackPlans, useUserDashboard } from '@/lib/categoryPacks';
+import { usePackPlans, useUserDashboard, packTypeLabel, packName } from '@/lib/categoryPacks';
 import { goToCheckout } from '@/lib/ownerPlans';
 import { cn } from '@/lib/utils';
 import { formatBdt } from '@/lib/formatters';
+import { msg } from '@/i18n';
 
 function PackCard({ pack, owned, onBuy, busy, disabled }) {
   return (
     <article className="grid content-start gap-4 rounded-2xl border bg-card p-5 shadow-soft transition-shadow hover:shadow-lift">
       <div className="flex flex-wrap items-start justify-between gap-2">
-        <Badge variant="visit">{pack.categoryLabel}</Badge>
-        {owned > 0 && <Badge variant="free">{owned} left in your pack</Badge>}
+        <Badge variant="visit">{packTypeLabel(pack)}</Badge>
+        {owned > 0 && <Badge variant="free">{msg('{owned} left in your pack', { owned })}</Badge>}
       </div>
-      <h3 className="text-lg font-semibold">{pack.name}</h3>
+      <h3 className="text-lg font-semibold">{packName(pack)}</h3>
       <p className="flex items-baseline gap-1">
         <span className="text-3xl font-bold tracking-tight">{formatBdt(pack.priceBdt)}</span>
-        <span className="text-sm text-muted-foreground">/ {pack.validityDays} days</span>
+        <span className="text-sm text-muted-foreground">
+          {msg('/ {validityDays} days', { validityDays: pack.validityDays })}
+        </span>
       </p>
       <ul className="grid gap-1.5 text-sm">
         <li className="flex items-start gap-2">
           <Check className="mt-0.5 size-4 shrink-0 text-success" aria-hidden />
           <span>
-            <strong>{pack.unlockLimit}</strong> free unlocks
+            <strong>{pack.unlockLimit}</strong> {msg('free unlocks')}
           </span>
         </li>
         <li className="flex items-start gap-2">
           <Check className="mt-0.5 size-4 shrink-0 text-success" aria-hidden />
           {pack.savingBdt > 0
-            ? `Save ${formatBdt(pack.savingBdt)} vs ${pack.unlockLimit} single unlocks (${formatBdt(pack.singleUnlockBdt)} each)`
-            : `Single unlock is ${formatBdt(pack.singleUnlockBdt)}`}
+            ? msg('Save {bdt} vs {unlockLimit} single unlocks ({bdt2} each)', {
+                bdt: formatBdt(pack.savingBdt),
+                unlockLimit: pack.unlockLimit,
+                bdt2: formatBdt(pack.singleUnlockBdt),
+              })
+            : msg('Single unlock is {bdt}', { bdt: formatBdt(pack.singleUnlockBdt) })}
         </li>
       </ul>
       <p className="flex items-start gap-2 rounded-xl border border-warning/40 bg-warning/5 px-3 py-2 text-xs font-medium">
         <ShieldAlert className="mt-0.5 size-3.5 shrink-0" aria-hidden />
-        Valid ONLY for {pack.categoryLabel} listings
+        {msg('Valid ONLY for {categoryLabel} listings', { categoryLabel: packTypeLabel(pack) })}
       </p>
       <Button disabled={busy || disabled} onClick={() => onBuy(pack)}>
-        {busy && <Spinner />} Buy {pack.categoryLabel} pack
+        {busy && <Spinner />}{' '}
+        {msg('Buy {categoryLabel} pack', { categoryLabel: packTypeLabel(pack) })}
       </Button>
     </article>
   );
@@ -100,24 +108,30 @@ export default function CategoryPacksPage() {
   return (
     <div className="grid gap-6 sm:gap-8">
       <PageHeader
-        title="Unlock packs"
-        description="Pay once per property, or buy a pack for the type you are looking for: several free unlocks, valid 30 days."
+        title={msg('Unlock packs')}
+        description={msg(
+          'Pay once per property, or buy a pack for the type you are looking for: several free unlocks, valid 30 days.',
+        )}
       />
-      {isAdmin && <Alert>Admin accounts don’t buy packs. This is what seekers see.</Alert>}
+      {isAdmin && <Alert>{msg('Admin accounts don’t buy packs. This is what seekers see.')}</Alert>}
       {isOwner && !isAdmin && (
         <Alert>
-          Packs are for people looking for a property. As an owner, see your{' '}
+          {msg('Packs are for people looking for a property. As an owner, see your')}
           <Link to="/owner/subscription" className="font-medium underline">
-            owner plan
-          </Link>{' '}
-          instead.
+            {msg('owner plan')}
+          </Link>
+          {msg('instead.')}
         </Alert>
       )}
       {buyError && <Alert variant="destructive">{buyError}</Alert>}
 
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div role="tablist" aria-label="Category" className="-mx-1 flex gap-1 overflow-x-auto px-1">
-          {[{ key: 'all', name: { en: 'All' } }, ...data.groups].map((g) => (
+        <div
+          role="tablist"
+          aria-label={msg('Category')}
+          className="-mx-1 flex gap-1 overflow-x-auto px-1"
+        >
+          {[{ key: 'all', name: { en: msg('All') } }, ...data.groups].map((g) => (
             <button
               key={g.key}
               type="button"
@@ -136,15 +150,15 @@ export default function CategoryPacksPage() {
           ))}
         </div>
         <NativeSelect
-          aria-label="Property type"
+          aria-label={msg('Property type')}
           className="sm:w-56"
           value={allPacks.some((p) => p.categorySlug === filter) ? filter : ''}
           onChange={(e) => setFilter(e.target.value || 'all')}
         >
-          <option value="">Any property type</option>
+          <option value="">{msg('Any property type')}</option>
           {allPacks.map((p) => (
             <option key={p.categorySlug} value={p.categorySlug}>
-              {p.categoryLabel}
+              {packTypeLabel(p)}
             </option>
           ))}
         </NativeSelect>
@@ -175,17 +189,17 @@ export default function CategoryPacksPage() {
         className="grid gap-3 rounded-2xl border border-warning/40 bg-warning/5 p-5 sm:p-6"
       >
         <h2 id="rules-title" className="flex items-center gap-2 font-semibold">
-          <Info className="size-4" aria-hidden /> How packs work
+          <Info className="size-4" aria-hidden /> {msg('How packs work')}
         </h2>
         <ul className="grid gap-2 text-sm">
           {data.rules.map((r) => (
             <li key={r} className="flex items-start gap-2">
-              <Check className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden /> {r}
+              <Check className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden /> {msg(r)}
             </li>
           ))}
         </ul>
         <p className="text-xs text-muted-foreground">
-          These packs are for people looking for a property. Owner plans are separate.
+          {msg('These packs are for people looking for a property. Owner plans are separate.')}
         </p>
       </section>
     </div>

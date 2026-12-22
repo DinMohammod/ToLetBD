@@ -14,6 +14,7 @@ import { useMyOwnerPlan } from '@/lib/ownerPlans';
 import { MISSING_LABELS, STATUS_BADGE, availabilityLabel, statusLabel } from '@/lib/listings';
 import { LoadingState } from '@/components/ui/feedback';
 import { formatDayMonth } from '@/lib/formatters';
+import { msg, translateText } from '@/i18n';
 
 function OwnerActions({ listing, onError, onBoost }) {
   const queryClient = useQueryClient();
@@ -33,32 +34,36 @@ function OwnerActions({ listing, onError, onBoost }) {
       <div className="flex flex-wrap items-center gap-2">
         <Badge variant={STATUS_BADGE[status]}>
           {status === 'archived' && listing.hiddenReason === 'plan_limit'
-            ? 'Unpublished (plan limit)'
+            ? msg('Unpublished (plan limit)')
             : statusLabel(status)}
         </Badge>
         {listing.featuredUntil && (
           <Badge variant="verified">
-            <Rocket aria-hidden /> Featured until {formatDayMonth(listing.featuredUntil)}
+            <Rocket aria-hidden />{' '}
+            {msg('Featured until {dayMonth}', { dayMonth: formatDayMonth(listing.featuredUntil) })}
           </Badge>
         )}
         {status === 'draft' && listing.missing.length > 0 && (
           <span className="text-xs text-muted-foreground">
-            {listing.missing.length} step{listing.missing.length > 1 ? 's' : ''} left
+            {msg('{length} step', { length: listing.missing.length })}
+            {listing.missing.length > 1 ? 's' : ''} {msg('left')}
           </span>
         )}
       </div>
       {status === 'rejected' && listing.rejectionReason && (
-        <p className="text-sm text-destructive">Admin: {listing.rejectionReason}</p>
+        <p className="text-sm text-destructive">
+          {msg('Admin: {rejectionReason}', { rejectionReason: listing.rejectionReason })}
+        </p>
       )}
       {status === 'draft' && listing.missing.length > 0 && (
         <p className="text-xs text-muted-foreground">
-          Still needed: {listing.missing.map((m) => MISSING_LABELS[m]).join(', ')}
+          {msg('Still needed:')} {listing.missing.map((m) => MISSING_LABELS[m]).join(', ')}
         </p>
       )}
       {status === 'published' && (
         <div className="grid gap-1">
           <label htmlFor={`av-${listing.id}`} className="text-xs text-muted-foreground">
-            Is it still available?
+            {msg('Is it still available?')}
           </label>
           <NativeSelect
             id={`av-${listing.id}`}
@@ -85,13 +90,13 @@ function OwnerActions({ listing, onError, onBoost }) {
         {status !== 'archived' && (
           <Button asChild size="sm" variant={status === 'published' ? 'outline' : 'default'}>
             <Link to={`/owner/listings/${listing.id}/edit`}>
-              {status === 'draft' || status === 'rejected' ? 'Continue' : 'Edit'}
+              {status === 'draft' || status === 'rejected' ? msg('Continue') : msg('Edit')}
             </Link>
           </Button>
         )}
         {status === 'published' && listing.availability !== 'rented' && (
           <Button size="sm" variant="outline" onClick={() => onBoost(listing)}>
-            <Rocket aria-hidden /> Boost
+            <Rocket aria-hidden /> {msg('Boost')}
           </Button>
         )}
         {['published', 'pending', 'rejected'].includes(status) && (
@@ -101,7 +106,7 @@ function OwnerActions({ listing, onError, onBoost }) {
             disabled={act.isPending}
             onClick={() => act.mutate({ path: '/archive' })}
           >
-            Hide
+            {msg('Hide')}
           </Button>
         )}
         {status === 'archived' && (
@@ -110,7 +115,7 @@ function OwnerActions({ listing, onError, onBoost }) {
             disabled={act.isPending}
             onClick={() => act.mutate({ path: '/restore' })}
           >
-            Show again
+            {msg('Show again')}
           </Button>
         )}
         {status === 'draft' && (
@@ -120,12 +125,12 @@ function OwnerActions({ listing, onError, onBoost }) {
             className="text-destructive"
             disabled={act.isPending}
             onClick={() => {
-              if (window.confirm('Delete this draft and its photos? This cannot be undone.')) {
+              if (window.confirm(msg('Delete this draft and its photos? This cannot be undone.'))) {
                 act.mutate({ path: '', method: 'DELETE' });
               }
             }}
           >
-            Delete
+            {msg('Delete')}
           </Button>
         )}
       </div>
@@ -149,14 +154,14 @@ export default function MyListingsPage() {
     <div className="grid gap-5 sm:gap-6">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h1 className="text-xl font-semibold sm:text-2xl">My listings</h1>
+          <h1 className="text-xl font-semibold sm:text-2xl">{msg('My listings')}</h1>
           <p className="mt-1 text-sm text-muted-foreground">
-            New and edited listings are checked by an admin before they go live.
+            {msg('New and edited listings are checked by an admin before they go live.')}
           </p>
         </div>
         <Button asChild className="w-full sm:w-auto">
           <Link to="/owner/listings/new">
-            <Plus /> New listing
+            <Plus /> {msg('New listing')}
           </Link>
         </Button>
       </div>
@@ -166,19 +171,27 @@ export default function MyListingsPage() {
           className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border bg-card px-4 py-3 text-sm shadow-soft transition-colors hover:border-primary/40"
         >
           <span>
-            <strong>{plan.plan.name}</strong> plan · {plan.usage.activeListings} /{' '}
-            {plan.usage.activeListingLimit} active listings · {plan.plan.maxImagesPerListing} photos
-            each
+            <strong>{translateText(plan.plan.name)}</strong>{' '}
+            {msg(
+              'plan · {activeListings} / {activeListingLimit} active listings · {maxImagesPerListing} photos each',
+              {
+                activeListings: plan.usage.activeListings,
+                activeListingLimit: plan.usage.activeListingLimit,
+                maxImagesPerListing: plan.plan.maxImagesPerListing,
+              },
+            )}
             {plan.usage.hiddenByPlan > 0 &&
               ` · ${plan.usage.hiddenByPlan} unpublished by plan limit`}
           </span>
-          <span className="font-medium text-primary">Manage plan →</span>
+          <span className="font-medium text-primary">{msg('Manage plan →')}</span>
         </Link>
       )}
       {payment === 'success' && (
-        <Alert variant="success">Payment confirmed. Your listing is now featured.</Alert>
+        <Alert variant="success">{msg('Payment confirmed. Your listing is now featured.')}</Alert>
       )}
-      {payment === 'failed' && <Alert variant="destructive">The boost payment failed.</Alert>}
+      {payment === 'failed' && (
+        <Alert variant="destructive">{msg('The boost payment failed.')}</Alert>
+      )}
       {error && (
         <Alert variant="destructive">
           {error.message}
@@ -186,7 +199,7 @@ export default function MyListingsPage() {
             <>
               {' '}
               <Link to="/owner/subscription" className="font-medium underline">
-                See plans
+                {msg('See plans')}
               </Link>
             </>
           )}
@@ -195,9 +208,9 @@ export default function MyListingsPage() {
       {isLoading && <LoadingState />}
       {data?.length === 0 && (
         <div className="rounded-2xl border border-dashed bg-card/60 p-8 text-center">
-          <p className="font-medium">No listings yet</p>
+          <p className="font-medium">{msg('No listings yet')}</p>
           <p className="mt-1 text-sm text-muted-foreground">
-            Add your first property. It takes about five minutes.
+            {msg('Add your first property. It takes about five minutes.')}
           </p>
         </div>
       )}

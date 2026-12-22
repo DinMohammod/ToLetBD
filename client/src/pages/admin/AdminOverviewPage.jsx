@@ -17,6 +17,7 @@ import { api } from '@/lib/api';
 import { AdminNav } from './AdminNav';
 import { EmptyState, LoadingState, PageHeader } from '@/components/ui/feedback';
 import { formatDateTime, formatPrice } from '@/lib/formatters';
+import { msg } from '@/i18n';
 
 const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
 
@@ -24,8 +25,8 @@ const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
 function verificationDetail(b) {
   if (!b || b.documents + b.requests === 0) return null;
   return [
-    b.documents > 0 && plural(b.documents, 'document review', 'document reviews'),
-    b.requests > 0 && plural(b.requests, 'other request', 'other requests'),
+    b.documents > 0 && plural(b.documents, msg('document review'), msg('document reviews')),
+    b.requests > 0 && plural(b.requests, msg('other request'), msg('other requests')),
   ]
     .filter(Boolean)
     .join(' · ');
@@ -40,20 +41,20 @@ export default function AdminOverviewPage() {
   const queues = data
     ? [
         {
-          label: 'Pending listing reviews',
+          label: msg('Pending listing reviews'),
           count: data.listings.pendingReview,
           to: '/admin/listings',
           icon: ClipboardCheck,
         },
         {
-          label: 'Pending verifications',
+          label: msg('Pending verifications'),
           count: data.moderation.pendingVerifications,
           detail: verificationDetail(data.moderation.pendingVerificationBreakdown),
           to: '/admin/verifications',
           icon: BadgeCheck,
         },
         {
-          label: 'Open complaints',
+          label: msg('Open complaints'),
           count: data.moderation.openComplaints,
           to: '/admin/complaints',
           icon: Flag,
@@ -65,8 +66,8 @@ export default function AdminOverviewPage() {
     <div className="grid gap-6 sm:gap-8">
       <AdminNav />
       <PageHeader
-        title="Admin overview"
-        description="Platform metrics, moderation queues, and recent audited actions."
+        title={msg('Admin overview')}
+        description={msg('Platform metrics, moderation queues, and recent audited actions.')}
       />
 
       {error && <Alert variant="destructive">{error.message}</Alert>}
@@ -76,36 +77,47 @@ export default function AdminOverviewPage() {
         <>
           <div className="grid grid-cols-1 gap-3 min-[420px]:grid-cols-2 sm:gap-4 lg:grid-cols-4">
             <StatCard
-              label="Total users"
+              label={msg('Total users')}
               icon={Users}
               value={data.users.total}
-              hint={`${data.users.owners} owners · ${data.users.agents} agents · ${data.users.suspended} suspended`}
+              hint={msg('{owners} owners · {agents} agents · {suspended} suspended', {
+                owners: data.users.owners,
+                agents: data.users.agents,
+                suspended: data.users.suspended,
+              })}
             />
             <StatCard
-              label="Published listings"
+              label={msg('Published listings')}
               icon={Building2}
               tone="info"
               value={data.listings.published}
-              hint={`${data.listings.available} available · ${data.listings.rented} rented`}
+              hint={msg('{available} available · {rented} rented', {
+                available: data.listings.available,
+                rented: data.listings.rented,
+              })}
             />
             <StatCard
-              label="Total revenue"
+              label={msg('Total revenue')}
               icon={Wallet}
               tone="success"
               value={formatPrice(data.revenue.totalRevenueBdt)}
-              hint={`${data.revenue.paidPayments} paid payments`}
+              hint={msg('{paidPayments} paid payments', {
+                paidPayments: data.revenue.paidPayments,
+              })}
             />
             <StatCard
-              label="Total unlocks"
+              label={msg('Total unlocks')}
               icon={Unlock}
               tone="warning"
               value={data.revenue.totalUnlocks}
-              hint={`${data.moderation.pendingVisits} pending visits`}
+              hint={msg('{pendingVisits} pending visits', {
+                pendingVisits: data.moderation.pendingVisits,
+              })}
             />
           </div>
 
           <section className="grid gap-3">
-            <h2 className="text-lg font-semibold">Moderation queues</h2>
+            <h2 className="text-lg font-semibold">{msg('Moderation queues')}</h2>
             <div className="grid gap-3 sm:grid-cols-3 sm:gap-4">
               {queues.map((q) => (
                 <Link
@@ -138,14 +150,14 @@ export default function AdminOverviewPage() {
 
           <section className="grid gap-3">
             <div className="flex items-center justify-between gap-2">
-              <h2 className="text-lg font-semibold">Recent audit activity</h2>
+              <h2 className="text-lg font-semibold">{msg('Recent audit activity')}</h2>
               <Link to="/admin/audit" className="text-sm font-medium text-primary hover:underline">
-                View all
+                {msg('View all')}
               </Link>
             </div>
             {data.recentAudit.length === 0 ? (
-              <EmptyState title="No audit entries yet">
-                Sensitive actions will show up here as people use the platform.
+              <EmptyState title={msg('No audit entries yet')}>
+                {msg('Sensitive actions will show up here as people use the platform.')}
               </EmptyState>
             ) : (
               <ul className="divide-y overflow-hidden rounded-2xl border bg-card text-sm shadow-soft">

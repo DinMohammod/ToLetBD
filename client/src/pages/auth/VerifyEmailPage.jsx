@@ -11,6 +11,7 @@ import { homePathFor, useAuth } from '@/auth/context';
 import { api, applyFieldErrors } from '@/lib/api';
 import { CodeStatus } from './CodeStatus';
 import { CODE_EXPIRES_SECONDS, RESEND_COOLDOWN_SECONDS, useCooldown } from './useCooldown';
+import { msg } from '@/i18n';
 
 /**
  * Sign-up step 2: enter the 6-digit code emailed at sign-up. Confirming it signs the person in.
@@ -31,7 +32,7 @@ export default function VerifyEmailPage() {
   );
   const [devCode, setDevCode] = useState(sent?.devCode || '');
   const [info, setInfo] = useState(
-    justSent ? 'We emailed you a 6-digit code. Check your inbox and spam folder.' : '',
+    justSent ? msg('We emailed you a 6-digit code. Check your inbox and spam folder.') : '',
   );
   const [resending, setResending] = useState(false);
 
@@ -62,7 +63,7 @@ export default function VerifyEmailPage() {
       setCooldown(v.cooldownSeconds ?? RESEND_COOLDOWN_SECONDS);
       setExpiresIn(v.expiresInSeconds ?? CODE_EXPIRES_SECONDS);
       setDevCode(v.devCode || '');
-      setInfo('If this email is waiting for confirmation, a new code is on its way.');
+      setInfo(msg('If this email is waiting for confirmation, a new code is on its way.'));
     } catch (err) {
       if (!applyFieldErrors(err, setError)) setError('root', { message: err.message });
     } finally {
@@ -91,13 +92,13 @@ export default function VerifyEmailPage() {
 
   return (
     <AuthCard
-      title="Confirm your email"
-      description="Enter the 6-digit code we emailed you to activate your account."
+      title={msg('Confirm your email')}
+      description={msg('Enter the 6-digit code we emailed you to activate your account.')}
       footer={
         <>
-          Already confirmed?{' '}
+          {msg('Already confirmed?')}
           <Link to="/login" className="font-medium text-primary hover:underline">
-            Sign in
+            {msg('Sign in')}
           </Link>
         </>
       }
@@ -107,7 +108,7 @@ export default function VerifyEmailPage() {
         {errors.root && <Alert variant="destructive">{errors.root.message}</Alert>}
         <FormField
           id="email"
-          label="Email address"
+          label={msg('Email address')}
           type="email"
           autoComplete="email"
           placeholder="name@example.com"
@@ -116,17 +117,17 @@ export default function VerifyEmailPage() {
         />
         <FormField
           id="code"
-          label="Verification code"
+          label={msg('Verification code')}
           inputMode="numeric"
           autoComplete="one-time-code"
-          placeholder="6-digit code"
+          placeholder={msg('6-digit code')}
           maxLength={6}
           registration={register('code')}
           error={errors.code?.message}
         />
         {justSent || expiresIn > 0 ? <CodeStatus expiresIn={expiresIn} devCode={devCode} /> : null}
         <Button type="submit" disabled={isSubmitting}>
-          {isSubmitting ? 'Confirming...' : 'Confirm email'}
+          {isSubmitting ? msg('Confirming...') : msg('Confirm email')}
         </Button>
         <Button
           type="button"
@@ -135,12 +136,12 @@ export default function VerifyEmailPage() {
           disabled={resending || cooldown > 0}
         >
           {resending
-            ? 'Sending...'
+            ? msg('Sending...')
             : cooldown > 0
-              ? `Send a new code in ${cooldown}s`
+              ? msg('Send a new code in {cooldown}s', { cooldown })
               : justSent || expiresIn > 0
-                ? 'Send a new code'
-                : 'Send me a code'}
+                ? msg('Send a new code')
+                : msg('Send me a code')}
         </Button>
       </form>
     </AuthCard>

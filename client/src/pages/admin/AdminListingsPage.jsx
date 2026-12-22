@@ -12,9 +12,10 @@ import { AdminNav } from './AdminNav';
 import { LoadingState } from '@/components/ui/feedback';
 import { ListingTypeChips } from '@/components/admin/ListingTypeChips';
 import { formatDateTime } from '@/lib/formatters';
+import { msg } from '@/i18n';
 
 const FILTERS = ['pending', ...LISTING_STATUS_VALUES.filter((s) => s !== 'pending'), 'all'];
-const filterLabel = (s) => (s === 'all' ? 'All' : statusLabel(s));
+const filterLabel = (s) => (s === 'all' ? msg('All') : statusLabel(s));
 
 export default function AdminListingsPage() {
   const [params, setParams] = useSearchParams();
@@ -34,9 +35,9 @@ export default function AdminListingsPage() {
     <div className="grid gap-5 sm:gap-6">
       <AdminNav />
       <div>
-        <h1 className="text-xl font-semibold sm:text-2xl">Listings</h1>
+        <h1 className="text-xl font-semibold sm:text-2xl">{msg('Listings')}</h1>
         <p className="mt-1 text-sm text-muted-foreground">
-          Check each new or edited listing before it goes live. Oldest first.
+          {msg('Check each new or edited listing before it goes live. Oldest first.')}
         </p>
       </div>
       {ownerId && (
@@ -45,9 +46,9 @@ export default function AdminListingsPage() {
             <UserRound className="size-5 shrink-0 text-primary" aria-hidden />
             <div className="min-w-0">
               <p className="font-medium">
-                Listings by {data?.owner?.name ?? 'this owner'}
+                {msg('Listings by')} {data?.owner?.name ?? msg('this owner')}
                 {data &&
-                  ` · ${data.total} ${status === 'all' ? 'in total' : statusLabel(status).toLowerCase()}`}
+                  ` · ${data.total} ${status === 'all' ? msg('in total') : statusLabel(status).toLowerCase()}`}
               </p>
               <p className="truncate text-xs text-muted-foreground">
                 {[data?.owner?.phone, data?.owner?.email].filter(Boolean).join(' · ')}
@@ -58,11 +59,15 @@ export default function AdminListingsPage() {
             </div>
           </div>
           <Button variant="outline" size="sm" onClick={() => setParams({ status })}>
-            <X aria-hidden /> Show all owners
+            <X aria-hidden /> {msg('Show all owners')}
           </Button>
         </div>
       )}
-      <div className="-mx-1 flex gap-1 overflow-x-auto px-1" role="tablist" aria-label="Status">
+      <div
+        className="-mx-1 flex gap-1 overflow-x-auto px-1"
+        role="tablist"
+        aria-label={msg('Status')}
+      >
         {FILTERS.map((s) => (
           <button
             key={s}
@@ -84,7 +89,7 @@ export default function AdminListingsPage() {
       {isLoading && <LoadingState />}
       {data?.items.length === 0 && (
         <p className="rounded-2xl border border-dashed bg-card/60 p-8 text-center text-sm text-muted-foreground">
-          Nothing here.
+          {msg('Nothing here.')}
         </p>
       )}
       {data?.items.length > 0 && (
@@ -93,13 +98,15 @@ export default function AdminListingsPage() {
             <ListingCard key={l.id} listing={l} to={`/admin/listings/${l.id}`}>
               <div className="flex flex-wrap items-center justify-between gap-2 border-t p-3 text-xs text-muted-foreground">
                 <span className="grid min-w-0">
-                  <span className="truncate font-medium text-foreground">By {l.owner.name}</span>
+                  <span className="truncate font-medium text-foreground">
+                    {msg('By {name}', { name: l.owner.name })}
+                  </span>
                   <span className="truncate">
                     {[l.owner.phone, l.owner.email].filter(Boolean).join(' · ')}
                   </span>
                 </span>
                 {l.submittedAt && status === 'pending' ? (
-                  <span>Sent {formatDateTime(l.submittedAt)}</span>
+                  <span>{msg('Sent {dateTime}', { dateTime: formatDateTime(l.submittedAt) })}</span>
                 ) : (
                   <Badge variant={STATUS_BADGE[l.status]}>{statusLabel(l.status)}</Badge>
                 )}
