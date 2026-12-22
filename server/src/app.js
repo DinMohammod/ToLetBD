@@ -21,6 +21,7 @@ import { ownerVisitsRouter, visitsRouter } from './modules/visits/visit.routes.j
 import { ownerNotificationsRouter } from './modules/notifications/notification.routes.js';
 import { notificationsRouter } from './modules/notifications/inbox.routes.js';
 import { sitemapRouter } from './modules/seo/sitemap.routes.js';
+import { clientAppRouter } from './modules/seo/clientApp.js';
 import { complaintsRouter, ownerVerificationsRouter } from './modules/trust/trust.routes.js';
 import { bookmarksRouter } from './modules/bookmarks/bookmark.routes.js';
 import { ownerAnalyticsRouter } from './modules/analytics/analytics.routes.js';
@@ -117,6 +118,7 @@ export function createApp({ rateLimits = true } = {}) {
 
   app.use('/api/v1', api);
   app.use('/sitemap.xml', sitemapRouter);
+  if (env.CLIENT_DIST_DIR) app.use(clientAppRouter(env.CLIENT_DIST_DIR));
   app.use(notFoundHandler);
   app.use(errorHandler);
   return app;

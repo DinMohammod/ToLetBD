@@ -1,6 +1,12 @@
 import sharp from 'sharp';
 import request from 'supertest';
-import { beforeEach, describe, expect, it } from 'vitest';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { resetEnvCache } from '../src/config/env.js';
+import { Listing } from '../src/modules/listings/listing.model.js';
+import { clearShareMetaCache } from '../src/modules/seo/shareMeta.js';
 import { ensureCatalogSeeded } from '../src/modules/catalog/catalog.service.js';
 import { Subcategory } from '../src/modules/catalog/catalog.model.js';
 import { ensureLocationsSeeded } from '../src/modules/locations/location.service.js';
@@ -95,5 +101,114 @@ describe('sitemap.xml', () => {
     expect(xml).not.toMatch(/01755512345|House 12|Sitemap test flat/);
     // Private areas are never listed.
     expect(xml).not.toMatch(/\/(admin|owner|dashboard|account)\b/);
+  });
+});
+
+describe('share-link previews (web app served by the API server)', () => {
+  const dist = fs.mkdtempSync(path.join(os.tmpdir(), 'tolet-dist-'));
+  const sourceIndex = fs.readFileSync(
+    path.resolve(import.meta.dirname, '../../client/index.html'),
+    'utf8',
+  );
+  let site;
+
+  beforeAll(() => {
+    fs.writeFileSync(path.join(dist, 'index.html'), sourceIndex);
+    fs.mkdirSync(path.join(dist, 'assets'));
+    fs.writeFileSync(path.join(dist, 'assets', 'app-abc123.js'), 'console.log(1)');
+    process.env.CLIENT_DIST_DIR = dist;
+    resetEnvCache();
+  });
+  afterAll(() => {
+    delete process.env.CLIENT_DIST_DIR;
+    resetEnvCache();
+    fs.rmSync(dist, { recursive: true, force: true });
+  });
+  beforeEach(() => {
+    clearShareMetaCache();
+    site = makeApp();
+  });
+
+  const count = (html, re) => (html.match(re) ?? []).length;
+  const page = async (p) =>
+    (await request(site).get(p).set('Accept', 'text/html').expect(200)).text;
+
+  it("writes a live listing's title, area, description and photo into the page", async () => {
+    const o = await signUp(site, { phone: '01712345678', accountType: 'owner' });
+    await makeOwnerEligible(o.user.id);
+    const { token: adminTok } = await adminToken();
+    app = site;
+    const id = await liveListing(o.token, adminTok, 'Share preview flat');
+
+    const res = await request(site).get(`/listings/${id}`).set('Accept', 'text/html').expect(200);
+    expect(res.headers['content-type']).toMatch(/text\/html/);
+    expect(res.headers['cache-control']).toBe('no-cache');
+    const html = res.text;
+    expect(html).toContain(
+      '<title>Share preview flat – Kandirpar, Cumilla Adarsha Sadar, Cumilla | ToLetBD</title>',
+    );
+    expect(html).toMatch(
+      /<meta property="og:description" content="৳15,000 per month · Apartment \/ Flat · Kandirpar[^"]*Bright flat with lift/,
+    );
+    expect(html).toMatch(
+      /<meta property="og:image" content="http:\/\/localhost:5173\/api\/v1\/media\/listings\/[^"]+\.webp"/,
+    );
+    expect(html).toContain(
+      `<meta property="og:url" content="http://localhost:5173/listings/${id}" />`,
+    );
+    expect(html).toContain(`<link rel="canonical" href="http://localhost:5173/listings/${id}" />`);
+    expect(html).toContain('<meta property="og:type" content="article" />');
+    // The defaults were replaced, not duplicated, and the app still loads.
+    expect(count(html, /<title>/g)).toBe(1);
+    expect(count(html, /property="og:title"/g)).toBe(1);
+    expect(count(html, /name="description"/g)).toBe(1);
+    expect(html).toContain('<div id="root"></div>');
+    // Public information only.
+    expect(html).not.toMatch(/01755512345|01855598765|House 12/);
+
+    // Text from owners is escaped, so it can't break out of the tags.
+    await Listing.updateOne({ _id: id }, { title: 'Flat "><script>alert(1)</script>' });
+    clearShareMetaCache();
+    const evil = await page(`/listings/${id}`);
+    expect(evil).not.toContain('<script>alert(1)');
+    expect(evil).toContain('Flat &quot;&gt;&lt;script&gt;alert(1)&lt;/script&gt;');
+
+    // Rented: the page keeps the default tags.
+    await Listing.updateOne({ _id: id }, { availability: 'rented' });
+    clearShareMetaCache();
+    expect(await page(`/listings/${id}`)).toBe(sourceIndex);
+  });
+
+  it('describes property-type pages, and keeps the defaults everywhere else', async () => {
+    const html = await page('/categories/apartment');
+    expect(html).toContain('<title>Apartment / Flat | ToLetBD</title>');
+    expect(html).toContain(
+      '<meta property="og:image" content="http://localhost:5173/og-image.png" />',
+    );
+    for (const p of [
+      '/',
+      '/listings',
+      '/categories/nope',
+      '/listings/not-an-id',
+      '/listings/6b2a9acee399c3b8c8f9eb7e',
+      '/owner/listings',
+    ]) {
+      expect(await page(p)).toBe(sourceIndex);
+    }
+  });
+
+  it('serves build files and leaves the API and sitemap alone', async () => {
+    const asset = await request(site).get('/assets/app-abc123.js').expect(200);
+    expect(asset.headers['cache-control']).toMatch(/max-age=31536000/);
+    expect(asset.headers['cache-control']).toMatch(/immutable/);
+    const api = await request(site)
+      .get('/api/v1/nothing-here')
+      .set('Accept', 'text/html')
+      .expect(404);
+    expect(api.headers['content-type']).toMatch(/json/);
+    const map = await request(site).get('/sitemap.xml').set('Accept', 'text/html').expect(200);
+    expect(map.headers['content-type']).toMatch(/xml/);
+    // Not a page request (no HTML wanted): no app shell.
+    await request(site).get('/listings').set('Accept', 'application/json').expect(404);
   });
 });

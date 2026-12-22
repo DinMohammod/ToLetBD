@@ -48,6 +48,9 @@ const envSchema = z.object({
   // Where listing photos are kept. 'local' writes to UPLOAD_DIR (development only until Cloudinary is set up).
   STORAGE_DRIVER: z.enum(['local']).default('local'),
   UPLOAD_DIR: z.string().default(path.resolve(import.meta.dirname, '../../uploads')),
+  // Optional: the built web app (client/dist). When set, this server also sends the site, with
+  // share-link previews for listing and category pages. Leave unset when the site is hosted elsewhere.
+  CLIENT_DIST_DIR: z.string().trim().optional(),
   // NID, selfie, ownership proof and nameplate photos: encrypted, NEVER served as static files.
   PRIVATE_UPLOAD_DIR: z
     .string()
