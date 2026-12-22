@@ -65,15 +65,17 @@ function StatusBadge({ status, className }) {
 const sent = (part) => part && part.status !== 'unverified';
 
 /**
- * One status per owner, so the counts add up: waiting if any part waits; verified once the ID is
- * approved (the ownership part may still be missing or rejected); otherwise rejected.
+ * One status per owner, so the counts add up: waiting only if a part is actually waiting for review
+ * (the same rule as the Pending verifications count on the admin overview); verified once the ID is
+ * approved (the ownership part may still be missing or rejected); rejected if a part was refused;
+ * otherwise everything sent so far was approved (e.g. ownership proof approved, ID not sent yet).
  */
 function overallStatus(item) {
   const parts = [item.identity, item.ownership];
   if (parts.some((p) => p.status === 'pending')) return 'pending';
   if (item.identity.status === 'approved') return 'approved';
   if (parts.some((p) => p.status === 'rejected')) return 'rejected';
-  return 'pending';
+  return 'approved';
 }
 
 const lastSent = (item) =>
