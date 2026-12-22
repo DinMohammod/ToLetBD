@@ -1,7 +1,8 @@
 import { Link } from 'react-router';
 import { Building2, Mail, MapPin, Phone, ShieldAlert } from 'lucide-react';
 import { SITE } from '@/lib/site';
-import { useAuth } from '@/auth/context';
+import { useRole } from '@/auth/context';
+import { useI18n } from '@/i18n';
 
 /** Simple brand marks (lucide no longer ships brand logos). */
 const SOCIAL_ICONS = {
@@ -29,31 +30,30 @@ function FooterColumn({ title, children }) {
 }
 
 const QUICK_LINKS = [
-  { to: '/', label: 'Home' },
-  { to: '/listings', label: 'Browse properties' },
-  { to: '/subscriptions', label: 'Unlock packs', seekersOnly: true },
-  { to: '/categories#residential', label: 'Residential' },
-  { to: '/categories#commercial', label: 'Commercial' },
-  { to: '/categories#event', label: 'Event venues' },
-  { to: '/categories#billboard', label: 'Billboards' },
-  { to: '/help#how-it-works', label: 'How it works' },
+  { to: '/', label: 'footer.home' },
+  { to: '/listings', label: 'footer.browseProperties' },
+  { to: '/subscriptions', label: 'footer.unlockPacks', seekersOnly: true },
+  { to: '/categories#residential', label: 'footer.residential' },
+  { to: '/categories#commercial', label: 'footer.commercial' },
+  { to: '/categories#event', label: 'footer.eventVenues' },
+  { to: '/categories#billboard', label: 'footer.billboards' },
+  { to: '/help#how-it-works', label: 'footer.howItWorks' },
 ];
 
 const SUPPORT_LINKS = [
-  { to: '/help#faq', label: 'Help / FAQ' },
-  { to: '/complaints', label: 'Report / Complaint', hideForAdmin: true },
-  { to: '/help#contact', label: 'Contact us' },
-  { to: '/help#safety', label: 'Safety tips' },
-  { to: '/help#privacy', label: 'Privacy policy' },
-  { to: '/help#terms', label: 'Terms of service' },
+  { to: '/help#faq', label: 'footer.help' },
+  { to: '/complaints', label: 'footer.report', hideForAdmin: true },
+  { to: '/help#contact', label: 'footer.contactUs' },
+  { to: '/help#safety', label: 'footer.safety' },
+  { to: '/help#privacy', label: 'footer.privacy' },
+  { to: '/help#terms', label: 'footer.terms' },
 ];
 
 export function SiteFooter() {
   // Admins review complaints instead of filing them.
-  const roles = useAuth().user?.roles ?? [];
-  const isAdmin = roles.includes('admin');
   // Seeker-only links (unlock packs) are hidden from owners and admins.
-  const isSeeker = !isAdmin && !roles.includes('owner') && !roles.includes('agent');
+  const { isAdmin, isSeeker } = useRole();
+  const { t } = useI18n();
   const socials = SITE.social.filter((s) => s.url);
   return (
     <footer className="mt-12 border-t bg-card">
@@ -62,7 +62,7 @@ export function SiteFooter() {
           <Link
             to="/"
             className="flex w-fit items-center gap-2.5 rounded-lg"
-            aria-label="ToLetBD home"
+            aria-label={t('nav.home')}
           >
             <span className="flex size-9 items-center justify-center rounded-xl bg-primary text-primary-foreground shadow-soft">
               <Building2 className="size-5" aria-hidden />
@@ -71,11 +71,9 @@ export function SiteFooter() {
               ToLet<span className="text-primary">BD</span>
             </span>
           </Link>
-          <p className="max-w-xs text-sm text-muted-foreground">
-            {SITE.tagline} Browse for free, unlock the owner&apos;s contact when you are ready.
-          </p>
+          <p className="max-w-xs text-sm text-muted-foreground">{t('footer.tagline')}</p>
           {socials.length > 0 && (
-            <ul className="flex gap-2" aria-label="ToLetBD on social media">
+            <ul className="flex gap-2" aria-label={t('footer.social')}>
               {socials.map((s) => (
                 <li key={s.name}>
                   <a
@@ -95,21 +93,21 @@ export function SiteFooter() {
           )}
         </div>
 
-        <FooterColumn title="Quick links">
+        <FooterColumn title={t('footer.quickLinks')}>
           {QUICK_LINKS.filter((l) => isSeeker || !l.seekersOnly).map((l) => (
-            <li key={l.label}>
+            <li key={t(l.label)}>
               <Link to={l.to} className={linkClass}>
-                {l.label}
+                {t(l.label)}
               </Link>
             </li>
           ))}
         </FooterColumn>
 
-        <FooterColumn title="Support & legal">
+        <FooterColumn title={t('footer.supportLegal')}>
           {SUPPORT_LINKS.filter((l) => !(isAdmin && l.hideForAdmin)).map((l) => (
-            <li key={l.label}>
+            <li key={t(l.label)}>
               <Link to={l.to} className={linkClass}>
-                {l.label}
+                {t(l.label)}
               </Link>
             </li>
           ))}
@@ -119,7 +117,7 @@ export function SiteFooter() {
           </li>
         </FooterColumn>
 
-        <FooterColumn title="Contact">
+        <FooterColumn title={t('footer.contact')}>
           <li>
             <a
               href={`mailto:${SITE.supportEmail}`}
@@ -136,7 +134,7 @@ export function SiteFooter() {
                 {SITE.supportPhone}
               </a>
             ) : (
-              <span>Phone support coming soon</span>
+              <span>{t('footer.phoneSoon')}</span>
             )}
           </li>
           <li className="flex items-center gap-2 text-sm text-muted-foreground">
@@ -147,8 +145,8 @@ export function SiteFooter() {
       </div>
       <div className="border-t">
         <div className="mx-auto flex max-w-6xl flex-col gap-2 px-4 py-5 text-xs text-muted-foreground sm:flex-row sm:items-center sm:justify-between sm:px-6">
-          <p>© {new Date().getFullYear()} ToLetBD. All rights reserved.</p>
-          <p>Rental agreements are made directly between owners and renters.</p>
+          <p>{t('footer.rights', { year: new Date().getFullYear() })}</p>
+          <p>{t('footer.direct')}</p>
         </div>
       </div>
     </footer>

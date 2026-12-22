@@ -18,6 +18,7 @@ import {
 } from '@/lib/listings';
 import { AdminNav } from './AdminNav';
 import { LoadingState } from '@/components/ui/feedback';
+import { formatDate } from '@/lib/formatters';
 
 function Row({ label, children }) {
   return (
@@ -170,7 +171,7 @@ export default function AdminListingReviewPage() {
                 <Row label="Name">{l.owner.name}</Row>
                 <Row label="Account contact">{l.owner.phone || l.owner.email}</Row>
                 <Row label="Roles">{l.owner.roles.join(', ')}</Row>
-                <Row label="Joined">{new Date(l.owner.joinedAt).toLocaleDateString('en-GB')}</Row>
+                <Row label="Joined">{formatDate(l.owner.joinedAt)}</Row>
               </dl>
             </section>
           )}

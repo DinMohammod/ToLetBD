@@ -12,6 +12,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { NativeSelect } from '@/components/ui/select';
 import { t, useCatalog } from '@/lib/catalog';
+import { useI18n } from '@/i18n';
 import { availabilityLabel, usePublicListings } from '@/lib/listings';
 
 const FILTER_KEYS = [
@@ -29,29 +30,30 @@ const FILTER_KEYS = [
 ];
 
 const SORT_OPTIONS = [
-  { value: 'newest', label: 'Newest first' },
-  { value: 'rent_asc', label: 'Rent: low to high' },
-  { value: 'rent_desc', label: 'Rent: high to low' },
+  { value: 'newest', label: 'browse.sortNewest' },
+  { value: 'rent_asc', label: 'browse.sortRentAsc' },
+  { value: 'rent_desc', label: 'browse.sortRentDesc' },
 ];
 
 const FURNISHING_OPTIONS = [
-  { value: 'unfurnished', label: 'Unfurnished' },
-  { value: 'semi_furnished', label: 'Semi-furnished' },
-  { value: 'furnished', label: 'Furnished' },
+  { value: 'unfurnished', label: 'browse.unfurnished' },
+  { value: 'semi_furnished', label: 'browse.semiFurnished' },
+  { value: 'furnished', label: 'browse.furnished' },
 ];
 
 const TENANT_OPTIONS = [
-  { value: 'family', label: 'Family' },
-  { value: 'small_family', label: 'Small family' },
-  { value: 'bachelor_male', label: 'Bachelor (male)' },
-  { value: 'bachelor_female', label: 'Bachelor (female)' },
-  { value: 'any', label: 'Any' },
+  { value: 'family', label: 'browse.family' },
+  { value: 'small_family', label: 'browse.smallFamily' },
+  { value: 'bachelor_male', label: 'browse.bachelorMale' },
+  { value: 'bachelor_female', label: 'browse.bachelorFemale' },
+  { value: 'any', label: 'common.any' },
 ];
 
 export default function ListingsPage() {
   const [params, setParams] = useSearchParams();
   const { data: categories = [] } = useCatalog();
   const [filtersOpen, setFiltersOpen] = useState(false);
+  const { t: tx } = useI18n();
 
   const qParam = params.get('q') || '';
   const category = params.get('category') || '';
@@ -121,10 +123,7 @@ export default function ListingsPage() {
 
   return (
     <div className="grid gap-5 sm:gap-6">
-      <PageHeader
-        title="Browse properties"
-        description="Search verified rental listings across Bangladesh by keyword, area, budget and details."
-      />
+      <PageHeader title={tx('browse.title')} description={tx('browse.description')} />
 
       <div className="grid gap-3 rounded-2xl border bg-card p-3 shadow-soft sm:p-4">
         <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
@@ -133,11 +132,11 @@ export default function ListingsPage() {
               type="search"
               value={searchInput}
               onChange={(e) => setSearchInput(e.target.value)}
-              placeholder="Search title or description (e.g. Kandirpar, lift, flat)"
-              aria-label="Search listings"
+              placeholder={tx('browse.searchPlaceholder')}
+              aria-label={tx('browse.searchLabel')}
             />
             <Button type="submit">
-              <Search className="size-4" aria-hidden /> Search
+              <Search className="size-4" aria-hidden /> {tx('common.search')}
             </Button>
           </form>
           <div className="flex items-center gap-2">
@@ -147,11 +146,11 @@ export default function ListingsPage() {
               aria-expanded={filtersOpen}
               onClick={() => setFiltersOpen((o) => !o)}
             >
-              <SlidersHorizontal className="size-4" aria-hidden /> Filters
+              <SlidersHorizontal className="size-4" aria-hidden /> {tx('browse.filters')}
               {activeCount > 0 && <Badge variant="secondary">{activeCount}</Badge>}
             </Button>
             <NativeSelect
-              aria-label="Sort listings"
+              aria-label={tx('browse.sortLabel')}
               className="w-44"
               value={sort}
               onChange={(e) =>
@@ -160,7 +159,7 @@ export default function ListingsPage() {
             >
               {SORT_OPTIONS.map((o) => (
                 <option key={o.value} value={o.value}>
-                  {o.label}
+                  {tx(o.label)}
                 </option>
               ))}
             </NativeSelect>
@@ -169,18 +168,18 @@ export default function ListingsPage() {
 
         {filtersOpen && (
           <section
-            aria-label="Search filters"
+            aria-label={tx('browse.filtersLabel')}
             className="grid animate-in gap-4 rounded-xl border-t bg-card pt-4 duration-150 fade-in"
           >
             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
               <div className="grid gap-2">
-                <Label htmlFor="f-category">Category</Label>
+                <Label htmlFor="f-category">{tx('browse.category')}</Label>
                 <NativeSelect
                   id="f-category"
                   value={category}
                   onChange={(e) => updateParams({ category: e.target.value, subcategory: '' })}
                 >
-                  <option value="">All categories</option>
+                  <option value="">{tx('browse.allCategories')}</option>
                   {categories.map((c) => (
                     <option key={c.key} value={c.key}>
                       {t(c.name)}
@@ -189,13 +188,13 @@ export default function ListingsPage() {
                 </NativeSelect>
               </div>
               <div className="grid gap-2">
-                <Label htmlFor="f-subcategory">Property type</Label>
+                <Label htmlFor="f-subcategory">{tx('browse.propertyType')}</Label>
                 <NativeSelect
                   id="f-subcategory"
                   value={subcategory}
                   onChange={(e) => updateParams({ subcategory: e.target.value })}
                 >
-                  <option value="">All types</option>
+                  <option value="">{tx('browse.allTypes')}</option>
                   {availableSubcategories.map((s) => (
                     <option key={s.key} value={s.key}>
                       {t(s.name)}
@@ -204,13 +203,13 @@ export default function ListingsPage() {
                 </NativeSelect>
               </div>
               <div className="grid gap-2">
-                <Label htmlFor="f-availability">Availability</Label>
+                <Label htmlFor="f-availability">{tx('browse.availability')}</Label>
                 <NativeSelect
                   id="f-availability"
                   value={availability}
                   onChange={(e) => updateParams({ availability: e.target.value })}
                 >
-                  <option value="">Any status</option>
+                  <option value="">{tx('browse.anyStatus')}</option>
                   {AVAILABILITY_VALUES.filter((a) => a !== 'rented').map((a) => (
                     <option key={a} value={a}>
                       {availabilityLabel(a)}
@@ -221,7 +220,7 @@ export default function ListingsPage() {
             </div>
 
             <div className="grid gap-2">
-              <span className="text-sm font-medium">Location</span>
+              <span className="text-sm font-medium">{tx('browse.location')}</span>
               <LocationPicker
                 value={location}
                 onChange={(locKey) => updateParams({ location: locKey })}
@@ -231,7 +230,7 @@ export default function ListingsPage() {
 
             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-6">
               <div className="grid gap-2">
-                <Label htmlFor="f-min-rent">Min rent (BDT)</Label>
+                <Label htmlFor="f-min-rent">{tx('browse.minRent')}</Label>
                 <Input
                   id="f-min-rent"
                   inputMode="numeric"
@@ -243,72 +242,72 @@ export default function ListingsPage() {
                 />
               </div>
               <div className="grid gap-2">
-                <Label htmlFor="f-max-rent">Max rent (BDT)</Label>
+                <Label htmlFor="f-max-rent">{tx('browse.maxRent')}</Label>
                 <Input
                   id="f-max-rent"
                   inputMode="numeric"
                   type="number"
                   min="0"
-                  placeholder="Any"
+                  placeholder={tx('common.any')}
                   value={maxRent}
                   onChange={(e) => updateParams({ maxRent: e.target.value })}
                 />
               </div>
               <div className="grid gap-2">
-                <Label htmlFor="f-bedrooms">Bedrooms</Label>
+                <Label htmlFor="f-bedrooms">{tx('browse.bedrooms')}</Label>
                 <NativeSelect
                   id="f-bedrooms"
                   value={bedrooms}
                   onChange={(e) => updateParams({ bedrooms: e.target.value })}
                 >
-                  <option value="">Any</option>
+                  <option value="">{tx('common.any')}</option>
                   {[1, 2, 3, 4].map((n) => (
                     <option key={n} value={String(n)}>
-                      {n}+ bedrooms
+                      {tx('browse.bedroomsPlus', { n })}
                     </option>
                   ))}
                 </NativeSelect>
               </div>
               <div className="grid gap-2">
-                <Label htmlFor="f-furnishing">Furnishing</Label>
+                <Label htmlFor="f-furnishing">{tx('browse.furnishing')}</Label>
                 <NativeSelect
                   id="f-furnishing"
                   value={furnishing}
                   onChange={(e) => updateParams({ furnishing: e.target.value })}
                 >
-                  <option value="">Any</option>
+                  <option value="">{tx('common.any')}</option>
                   {FURNISHING_OPTIONS.map((o) => (
                     <option key={o.value} value={o.value}>
-                      {o.label}
+                      {tx(o.label)}
                     </option>
                   ))}
                 </NativeSelect>
               </div>
               <div className="grid gap-2">
-                <Label htmlFor="f-tenant">Tenant type</Label>
+                <Label htmlFor="f-tenant">{tx('browse.tenantType')}</Label>
                 <NativeSelect
                   id="f-tenant"
                   value={tenantType}
                   onChange={(e) => updateParams({ tenantType: e.target.value })}
                 >
-                  <option value="">Any</option>
+                  <option value="">{tx('common.any')}</option>
                   {TENANT_OPTIONS.map((o) => (
                     <option key={o.value} value={o.value}>
-                      {o.label}
+                      {tx(o.label)}
                     </option>
                   ))}
                 </NativeSelect>
               </div>
               <div className="grid gap-2">
-                <Label htmlFor="f-gender">Gender</Label>
+                <Label htmlFor="f-gender">{tx('browse.gender')}</Label>
                 <NativeSelect
                   id="f-gender"
                   value={gender}
                   onChange={(e) => updateParams({ gender: e.target.value })}
                 >
-                  <option value="">Any</option>
-                  <option value="male">Male</option>
-                  <option value="female">Female</option>
+                  <option value="">{tx('common.any')}</option>
+                  <option value="male">{tx('browse.male')}</option>
+                  <option value="female">{tx('browse.female')}</option>
                 </NativeSelect>
               </div>
             </div>
@@ -316,7 +315,7 @@ export default function ListingsPage() {
             {activeCount > 0 && (
               <div className="flex justify-end">
                 <Button type="button" variant="ghost" size="sm" onClick={clearAll}>
-                  <X className="size-4" aria-hidden /> Clear filters
+                  <X className="size-4" aria-hidden /> {tx('common.clearFilters')}
                 </Button>
               </div>
             )}
@@ -326,34 +325,38 @@ export default function ListingsPage() {
 
       <div className="flex flex-wrap items-center justify-between gap-2 text-sm text-muted-foreground">
         <span aria-live="polite" className="font-medium">
-          {isLoading ? 'Loading listings...' : `${total} listing${total === 1 ? '' : 's'} found`}
+          {isLoading
+            ? tx('browse.loadingListings')
+            : total === 1
+              ? tx('browse.foundOne')
+              : tx('browse.found', { count: total })}
         </span>
         {activeCount > 0 && !filtersOpen && (
           <Button type="button" variant="ghost" size="sm" onClick={clearAll}>
-            <X className="size-4" aria-hidden /> Clear filters
+            <X className="size-4" aria-hidden /> {tx('common.clearFilters')}
           </Button>
         )}
       </div>
 
       {error && (
         <Alert variant="destructive">
-          {error.details?.[0]?.message || error.message || 'Could not load listings.'}
+          {error.details?.[0]?.message || error.message || tx('browse.loadError')}
         </Alert>
       )}
 
       {!isLoading && !error && data?.items.length === 0 && (
         <EmptyState
           icon={SearchX}
-          title="No matching listings found"
+          title={tx('browse.emptyTitle')}
           action={
             activeCount > 0 && (
               <Button type="button" variant="outline" size="sm" onClick={clearAll}>
-                Clear filters
+                {tx('common.clearFilters')}
               </Button>
             )
           }
         >
-          Try widening your rent range, changing the area, or clearing filters.
+          {tx('browse.emptyText')}
         </EmptyState>
       )}
 
@@ -375,7 +378,7 @@ export default function ListingsPage() {
 
       {pages > 1 && (
         <nav
-          aria-label="Pages"
+          aria-label={tx('browse.pages')}
           className="flex items-center justify-between gap-3 text-sm sm:justify-center"
         >
           <Button
@@ -384,18 +387,16 @@ export default function ListingsPage() {
             disabled={page <= 1}
             onClick={() => updateParams({ page: page - 1 > 1 ? String(page - 1) : '' })}
           >
-            Previous
+            {tx('common.previous')}
           </Button>
-          <span>
-            Page {page} of {pages}
-          </span>
+          <span>{tx('common.pageOf', { page, pages })}</span>
           <Button
             variant="outline"
             size="sm"
             disabled={page >= pages}
             onClick={() => updateParams({ page: String(page + 1) })}
           >
-            Next
+            {tx('common.next')}
           </Button>
         </nav>
       )}

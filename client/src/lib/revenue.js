@@ -1,3 +1,5 @@
+import { formatBdt } from '@/lib/formatters';
+
 /**
  * Revenue chart series: the validated categorical slots 1-4, in a fixed order that follows the
  * income stream, never its rank (so filtering never repaints a stream).
@@ -24,4 +26,5 @@ export const SERIES = [
   { field: 'featuredAddon', source: 'featured_addon', label: 'Featured add-ons', color: '#f2a600' },
 ];
 
-export const taka = (n) => `৳${Math.round(n ?? 0).toLocaleString('en-IN')}`;
+/** Revenue amounts, rounded to whole taka. */
+export const taka = (n) => formatBdt(Math.round(n ?? 0));

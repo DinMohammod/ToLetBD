@@ -24,6 +24,7 @@ import {
 } from 'lucide-react';
 import { FIELD_SECTIONS, PRICE_UNITS } from '@pp/shared';
 import { api } from '@/lib/api';
+import { pickLabel } from '@/i18n';
 
 /** Icon names stored in the catalog, mapped to icon components. Unknown names get a neutral icon. */
 const ICONS = {
@@ -54,10 +55,12 @@ export const iconFor = (name) => ICONS[name] || LayoutGrid;
  * Labels are stored in English and Bangla. The interface is English for now (language default is still
  * an open decision), so this returns English, falling back to Bangla if English is missing.
  */
-export const t = (label) => label?.en || label?.bn || '';
+/** A catalog { en, bn } name in the chosen language (English if Bangla is missing). */
+export const t = pickLabel;
 
-export const priceUnitLabel = (unit) => PRICE_UNITS[unit]?.en ?? unit;
-export const sectionLabel = (section) => FIELD_SECTIONS[section]?.en ?? section;
+export const priceUnitLabel = (unit) => (PRICE_UNITS[unit] ? pickLabel(PRICE_UNITS[unit]) : unit);
+export const sectionLabel = (section) =>
+  FIELD_SECTIONS[section] ? pickLabel(FIELD_SECTIONS[section]) : section;
 
 export function useCatalog() {
   return useQuery({

@@ -16,6 +16,7 @@ import {
   Unlock,
 } from 'lucide-react';
 import { useAuth } from '@/auth/context';
+import { useI18n } from '@/i18n';
 import { ListingCard, ListingCardSkeleton, ListingGrid } from '@/components/listings/ListingCard';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -25,73 +26,74 @@ import { usePublicListings } from '@/lib/listings';
 const CATEGORIES = [
   {
     icon: Home,
-    name: 'Residential',
+    name: 'home.residential',
     anchor: 'residential',
-    items: 'Family house, flat, bachelor, mess / hostel, duplex, shared',
+    items: 'home.residentialItems',
   },
   {
     icon: Briefcase,
-    name: 'Commercial',
+    name: 'home.commercial',
     anchor: 'commercial',
-    items: 'Shop, showroom, office, restaurant space, warehouse, cold storage',
+    items: 'home.commercialItems',
   },
-  { icon: PartyPopper, name: 'Event', anchor: 'event', items: 'Community center, auditorium' },
+  { icon: PartyPopper, name: 'home.event', anchor: 'event', items: 'home.eventItems' },
   {
     icon: Megaphone,
-    name: 'Billboard',
+    name: 'home.billboard',
     anchor: 'billboard',
-    items: 'Digital and manual billboards',
+    items: 'home.billboardItems',
   },
 ];
 
 const TRUST_POINTS = [
-  { icon: Eye, text: 'Browse every detail for free' },
-  { icon: ShieldCheck, text: 'Every listing is checked by our team' },
-  { icon: Unlock, text: 'Pay once to unlock contact and exact location' },
+  { icon: Eye, text: 'home.trustBrowse' },
+  { icon: ShieldCheck, text: 'home.trustChecked' },
+  { icon: Unlock, text: 'home.trustUnlock' },
 ];
 
-const LABELS = [
+const labels = (t) => [
   {
     badge: (
       <Badge variant="free">
-        <Unlock aria-hidden /> Free information
+        <Unlock aria-hidden /> {t('home.badgeFree')}
       </Badge>
     ),
-    text: 'Photos, rent, area and property details anyone can see.',
+    text: t('home.badgeFreeText'),
   },
   {
     badge: (
       <Badge variant="locked">
-        <Lock aria-hidden /> Locked until unlocked
+        <Lock aria-hidden /> {t('home.badgeLocked')}
       </Badge>
     ),
-    text: 'Owner phone numbers, exact address and map pin, shown after you unlock.',
+    text: t('home.badgeLockedText'),
   },
   {
     badge: (
       <Badge variant="verified">
-        <BadgeCheck aria-hidden /> Verified
+        <BadgeCheck aria-hidden /> {t('home.badgeVerified')}
       </Badge>
     ),
-    text: 'Our team checked the owner or the property itself.',
+    text: t('home.badgeVerifiedText'),
   },
   {
-    badge: <Badge variant="available">Available</Badge>,
-    text: 'The owner says the property is free to rent right now.',
+    badge: <Badge variant="available">{t('home.badgeAvailable')}</Badge>,
+    text: t('home.badgeAvailableText'),
   },
   {
     badge: (
       <Badge variant="visit">
-        <CalendarCheck aria-hidden /> Visit requested
+        <CalendarCheck aria-hidden /> {t('home.badgeVisit')}
       </Badge>
     ),
-    text: 'You asked the owner for a time to see the property.',
+    text: t('home.badgeVisitText'),
   },
 ];
 
 export default function HomePage() {
   const navigate = useNavigate();
   const { isAuthenticated } = useAuth();
+  const { t } = useI18n();
   const [query, setQuery] = useState('');
   const { data: latest, isLoading: latestLoading } = usePublicListings({ limit: '8' });
 
@@ -110,14 +112,15 @@ export default function HomePage() {
         />
         <div className="relative mx-auto grid max-w-3xl justify-items-center gap-5 text-center sm:gap-6">
           <span className="inline-flex items-center gap-1.5 rounded-full border border-primary/20 bg-card/80 px-3 py-1 text-xs font-medium text-primary shadow-soft">
-            <BadgeCheck className="size-3.5" aria-hidden /> Homes, shops, venues and billboards
+            <BadgeCheck className="size-3.5" aria-hidden /> {t('home.kicker')}
           </span>
           <h1 className="text-3xl leading-tight font-bold text-balance sm:text-5xl lg:text-6xl">
-            Find verified rental properties in <span className="text-primary">Bangladesh</span>
+            {t('home.titleBefore')}
+            <span className="text-primary">{t('home.titleHighlight')}</span>
+            {t('home.titleAfter')}
           </h1>
           <p className="max-w-2xl text-base text-pretty text-muted-foreground sm:text-lg">
-            Browse full property details for free. Pay only when you want the owner&apos;s phone
-            number and exact location, then deal directly with the owner.
+            {t('home.intro')}
           </p>
           <form
             onSubmit={onSearch}
@@ -129,18 +132,18 @@ export default function HomePage() {
               type="search"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="Area or property, e.g. Kandirpar flat"
-              aria-label="Search properties"
+              placeholder={t('home.searchPlaceholder')}
+              aria-label={t('home.searchLabel')}
               className="h-11 border-0 bg-transparent px-1 shadow-none focus-visible:ring-0"
             />
             <Button type="submit" className="h-11 px-5">
-              Search
+              {t('common.search')}
             </Button>
           </form>
           <ul className="flex flex-col gap-2 text-sm text-muted-foreground sm:flex-row sm:flex-wrap sm:justify-center sm:gap-x-6">
             {TRUST_POINTS.map(({ icon: Icon, text }) => (
               <li key={text} className="flex items-center gap-2">
-                <Icon className="size-4 text-primary" aria-hidden /> {text}
+                <Icon className="size-4 text-primary" aria-hidden /> {t(text)}
               </li>
             ))}
           </ul>
@@ -148,11 +151,11 @@ export default function HomePage() {
             <div className="flex w-full flex-col justify-center gap-3 sm:w-auto sm:flex-row">
               <Button asChild size="lg">
                 <Link to="/register">
-                  Get started <ArrowRight aria-hidden />
+                  {t('common.getStarted')} <ArrowRight aria-hidden />
                 </Link>
               </Button>
               <Button asChild size="lg" variant="outline">
-                <Link to="/login">Sign in</Link>
+                <Link to="/login">{t('common.signIn')}</Link>
               </Button>
             </div>
           )}
@@ -162,12 +165,12 @@ export default function HomePage() {
       <section aria-labelledby="categories" className="grid gap-5">
         <SectionTitle
           id="categories"
-          title="Property categories"
-          description="Pick a type to see what is available near you."
+          title={t('home.categoriesTitle')}
+          description={t('home.categoriesText')}
           action={
             <Button asChild variant="ghost" size="sm" className="text-primary">
               <Link to="/categories">
-                All categories <ArrowRight aria-hidden />
+                {t('home.allCategories')} <ArrowRight aria-hidden />
               </Link>
             </Button>
           }
@@ -183,13 +186,13 @@ export default function HomePage() {
                 <Icon className="size-5" aria-hidden />
               </span>
               <h3 className="mt-4 flex items-center justify-between gap-2 font-semibold">
-                {name}
+                {t(name)}
                 <ArrowRight
                   className="size-4 text-muted-foreground transition-transform duration-200 group-hover:translate-x-0.5 group-hover:text-primary"
                   aria-hidden
                 />
               </h3>
-              <p className="mt-1 text-sm text-muted-foreground">{items}</p>
+              <p className="mt-1 text-sm text-muted-foreground">{t(items)}</p>
             </Link>
           ))}
         </div>
@@ -199,12 +202,12 @@ export default function HomePage() {
         <section aria-labelledby="latest-listings" className="grid gap-5">
           <SectionTitle
             id="latest-listings"
-            title="Latest listings"
-            description="Freshly approved properties."
+            title={t('home.latestTitle')}
+            description={t('home.latestText')}
             action={
               <Button asChild variant="outline" size="sm">
                 <Link to="/listings">
-                  View all <ArrowRight aria-hidden />
+                  {t('common.viewAll')} <ArrowRight aria-hidden />
                 </Link>
               </Button>
             }
@@ -223,11 +226,11 @@ export default function HomePage() {
       >
         <SectionTitle
           id="legend"
-          title="What the labels mean"
-          description="You will see these on listings across ToLetBD."
+          title={t('home.legendTitle')}
+          description={t('home.legendText')}
         />
         <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          {LABELS.map(({ badge, text }, i) => (
+          {labels(t).map(({ badge, text }, i) => (
             <li key={i} className="grid content-start gap-2 rounded-xl bg-secondary/50 p-4">
               <div>{badge}</div>
               <p className="text-sm text-muted-foreground">{text}</p>
@@ -235,11 +238,9 @@ export default function HomePage() {
           ))}
           <li className="grid content-start gap-2 rounded-xl border border-dashed border-primary/30 p-4">
             <p className="flex items-center gap-2 text-sm font-semibold">
-              <CheckCircle2 className="size-4 text-primary" aria-hidden /> Stay safe
+              <CheckCircle2 className="size-4 text-primary" aria-hidden /> {t('home.safeTitle')}
             </p>
-            <p className="text-sm text-muted-foreground">
-              Never pay rent or an advance before you have visited the property.
-            </p>
+            <p className="text-sm text-muted-foreground">{t('home.safeText')}</p>
           </li>
         </ul>
       </section>

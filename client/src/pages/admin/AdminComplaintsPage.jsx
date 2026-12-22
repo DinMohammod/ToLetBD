@@ -37,6 +37,7 @@ import { ApiError, api } from '@/lib/api';
 import { cn } from '@/lib/utils';
 import { ComplaintAttachment } from '@/components/trust/ComplaintAttachment';
 import { AdminNav } from './AdminNav';
+import { formatDate, formatDateTime } from '@/lib/formatters';
 
 const STATUS_BADGE = {
   open: 'danger',
@@ -44,14 +45,6 @@ const STATUS_BADGE = {
   resolved: 'free',
   dismissed: 'outline',
 };
-
-const fmtDate = (d, withTime = false) =>
-  new Date(d).toLocaleString('en-GB', {
-    day: 'numeric',
-    month: 'short',
-    year: 'numeric',
-    ...(withTime ? { hour: '2-digit', minute: '2-digit' } : {}),
-  });
 
 const shortId = (id) => `#${id.slice(-6).toUpperCase()}`;
 
@@ -299,7 +292,7 @@ function ReviewPanel({ id, onClose }) {
       open={Boolean(id)}
       onClose={onClose}
       title={c ? `Complaint ${shortId(c.id)}` : 'Complaint'}
-      description={c ? `Filed ${fmtDate(c.createdAt, true)}` : undefined}
+      description={c ? `Filed ${formatDateTime(c.createdAt)}` : undefined}
     >
       {isLoading && <LoadingState />}
       {error && <Alert variant="destructive">{error.message}</Alert>}
@@ -384,7 +377,7 @@ function ReviewPanel({ id, onClose }) {
                   .map((h, i) => (
                     <li key={i} className="grid gap-0.5">
                       <span className="text-xs text-muted-foreground">
-                        {fmtDate(h.at, true)} · {h.by}
+                        {formatDateTime(h.at)} · {h.by}
                       </span>
                       <span>
                         {h.kind === 'note' ? (
@@ -401,7 +394,7 @@ function ReviewPanel({ id, onClose }) {
               </ol>
               {c.resolvedAt && (
                 <p className="text-xs text-muted-foreground">
-                  Closed {fmtDate(c.resolvedAt, true)} by {c.resolvedBy}
+                  Closed {formatDateTime(c.resolvedAt)} by {c.resolvedBy}
                 </p>
               )}
             </section>
@@ -431,7 +424,7 @@ function ComplaintRow({ c, onOpen }) {
     <li className="grid gap-3 rounded-2xl border bg-card p-4 shadow-soft transition-colors hover:border-primary/30 md:grid-cols-[7rem_minmax(0,1.6fr)_minmax(0,1fr)_minmax(0,1fr)_7rem_auto] md:items-center md:gap-4">
       <div className="flex items-center justify-between gap-2 md:grid md:gap-0.5">
         <span className="font-mono text-xs font-semibold">{shortId(c.id)}</span>
-        <span className="text-xs text-muted-foreground">{fmtDate(c.createdAt)}</span>
+        <span className="text-xs text-muted-foreground">{formatDate(c.createdAt)}</span>
       </div>
       <div className="grid min-w-0 gap-1">
         <span className="text-xs font-medium text-primary">

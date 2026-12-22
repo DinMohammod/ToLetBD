@@ -27,6 +27,8 @@ import {
   VISIT_TIME_SLOT_VALUES,
 } from '@pp/shared';
 import { useAuth } from '@/auth/context';
+import { isOwnerAccount } from '@/lib/roles';
+import { useDocumentMeta } from '@/lib/meta';
 import { MapPicker } from '@/components/listings/MapPicker';
 import { ReviewsSection } from '@/components/reviews/ReviewsSection';
 import { NameplatePhoto } from '@/components/trust/NameplatePhoto';
@@ -45,16 +47,17 @@ import { useMySubscription } from '@/lib/subscriptions';
 import { useUserDashboard } from '@/lib/categoryPacks';
 import { useToast } from '@/components/ui/toastContext';
 import { sectionLabel, t } from '@/lib/catalog';
-import { formatBdt } from '@/lib/pricing';
 import { ListingCard, ListingGrid, RentPrice } from '@/components/listings/ListingCard';
 import {
   AVAILABILITY_BADGE,
   availabilityLabel,
+  listingMeta,
   placeName,
   usePublicListings,
 } from '@/lib/listings';
 import { NotFoundPage } from '@/pages/StatusPages';
 import { LoadingState, Spinner } from '@/components/ui/feedback';
+import { formatDate, formatDayMonth, formatPrice } from '@/lib/formatters';
 
 function Gallery({ photos }) {
   const [i, setI] = useState(0);
@@ -450,14 +453,16 @@ export default function ListingDetailPage() {
     select: (d) => d.listing,
     retry: (n, err) => err?.status !== 404 && n < 1,
   });
+  // Title, area, short description and first photo for search engines and link previews.
+  useDocumentMeta(l ? listingMeta(l) : null);
 
   // Plan credit, if any. Admins never buy plans.
   const isAdmin = Boolean(user?.roles?.includes('admin'));
   const { data: wallet } = useMySubscription(isAuthenticated && !isAdmin);
   const credit = wallet?.subscription?.remainingCredit ?? null;
   // Owners don't buy seeker packs, so no pack hints for them.
-  const isOwnerAccount = Boolean(user?.roles?.includes('owner') || user?.roles?.includes('agent'));
-  const { data: seeker } = useUserDashboard(isAuthenticated && !isAdmin && !isOwnerAccount);
+  const ownerAccount = isOwnerAccount(user);
+  const { data: seeker } = useUserDashboard(isAuthenticated && !isAdmin && !ownerAccount);
 
   const unlockMutation = useMutation({
     // Credit first: the server unlocks with plan credit when there is enough (never twice), and
@@ -478,7 +483,9 @@ export default function ListingDetailPage() {
           toast(`Unlocked free with your ${res.pack.name}. ${res.pack.remainingUnlocks} left.`);
         }
         if (res.source === 'credit' && res.chargedBdt) {
-          toast(`Unlocked with ${formatBdt(res.chargedBdt)} credit. ৳${res.remainingCredit} left.`);
+          toast(
+            `Unlocked with ${formatPrice(res.chargedBdt)} credit. ৳${res.remainingCredit} left.`,
+          );
         }
         return;
       }
@@ -600,21 +607,13 @@ export default function ListingDetailPage() {
             {l.lastConfirmedAt && l.availability === 'available' && (
               <p className="flex items-center gap-1.5 text-sm text-success">
                 <CheckCircle2 className="size-4" aria-hidden /> Owner confirmed it is still
-                available on{' '}
-                {new Date(l.lastConfirmedAt).toLocaleDateString('en-GB', {
-                  day: 'numeric',
-                  month: 'short',
-                })}
+                available on {formatDayMonth(l.lastConfirmedAt)}
               </p>
             )}
             {l.availableFrom && (
               <p className="flex items-center gap-1.5 text-sm text-muted-foreground">
                 <CalendarDays className="size-4" aria-hidden /> Available from{' '}
-                {new Date(l.availableFrom).toLocaleDateString('en-GB', {
-                  day: 'numeric',
-                  month: 'short',
-                  year: 'numeric',
-                })}
+                {formatDate(l.availableFrom)}
               </p>
             )}
           </div>
@@ -803,7 +802,7 @@ export default function ListingDetailPage() {
                 {l.unlockPrice && (
                   <p className="flex items-baseline gap-1.5 border-t pt-4">
                     <span className="text-3xl font-bold tracking-tight">
-                      {formatBdt(l.unlockPrice.amountBdt)}
+                      {formatPrice(l.unlockPrice.amountBdt)}
                     </span>
                     <span className="text-sm text-muted-foreground">one-time fee</span>
                   </p>
@@ -826,12 +825,12 @@ export default function ListingDetailPage() {
                     : canUsePack
                       ? `Unlock Free (${packLeft} left in ${typeName} plan)`
                       : canUseCredit
-                        ? `Unlock with Credit (${formatBdt(price)})`
+                        ? `Unlock with Credit (${formatPrice(price)})`
                         : l.unlockPrice
-                          ? `Unlock Contact — ${formatBdt(price)}`
+                          ? `Unlock Contact — ${formatPrice(price)}`
                           : 'Unlock contact details'}
                 </Button>
-                {isAuthenticated && !isAdmin && !isOwnerAccount && price > 0 && (
+                {isAuthenticated && !isAdmin && !ownerAccount && price > 0 && (
                   <p className="text-center text-xs text-muted-foreground">
                     {canUsePack ? (
                       <>No charge: uses 1 unlock from your {typeName} pack.</>
@@ -915,9 +914,9 @@ export default function ListingDetailPage() {
           canUsePack
             ? `free, ${typeName} pack`
             : canUseCredit
-              ? `${formatBdt(price)} credit`
+              ? `${formatPrice(price)} credit`
               : l.unlockPrice
-                ? formatBdt(price)
+                ? formatPrice(price)
                 : ''
         }
         postedBy={l.postedBy}

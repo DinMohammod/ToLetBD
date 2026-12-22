@@ -3,6 +3,7 @@ import { Link, useSearchParams } from 'react-router';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { maskPhone } from '@pp/shared';
 import { useAuth } from '@/auth/context';
+import { accountTypeOf } from '@/lib/roles';
 import { Alert } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -12,11 +13,8 @@ import { NativeSelect } from '@/components/ui/select';
 import { api } from '@/lib/api';
 import { AdminNav } from './AdminNav';
 import { LoadingState } from '@/components/ui/feedback';
+import { formatDate } from '@/lib/formatters';
 
-const joined = (u) => new Date(u.createdAt).toLocaleDateString('en-GB');
-/** Seeker or Owner: fixed at sign-up (an agent account is on the owner side). */
-const accountTypeOf = (roles) =>
-  roles.includes('owner') || roles.includes('agent') ? 'owner' : 'seeker';
 const ACCOUNT_TYPE_LABEL = { seeker: 'Seeker', owner: 'Owner' };
 
 /**
@@ -310,7 +308,9 @@ export default function AdminUsersPage() {
             <div className="flex flex-wrap items-center justify-between gap-3 text-sm">
               <RoleBadges roles={u.roles} />
               <div className="flex items-center gap-2">
-                <span className="shrink-0 text-xs text-muted-foreground">Joined {joined(u)}</span>
+                <span className="shrink-0 text-xs text-muted-foreground">
+                  Joined {formatDate(u.createdAt)}
+                </span>
                 <Button
                   size="sm"
                   variant="outline"
@@ -381,7 +381,7 @@ export default function AdminUsersPage() {
                         <span className="text-muted-foreground">0</span>
                       )}
                     </td>
-                    <td className="px-4 py-3 text-muted-foreground">{joined(u)}</td>
+                    <td className="px-4 py-3 text-muted-foreground">{formatDate(u.createdAt)}</td>
                     <td className="px-4 py-3 text-right">
                       <Button
                         size="sm"

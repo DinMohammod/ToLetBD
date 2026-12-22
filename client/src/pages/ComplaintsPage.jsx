@@ -14,6 +14,7 @@ import { NativeSelect } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
 import { api } from '@/lib/api';
 import { ComplaintAttachment } from '@/components/trust/ComplaintAttachment';
+import { formatDate } from '@/lib/formatters';
 
 const STATUS_BADGE = {
   open: 'danger',
@@ -231,12 +232,7 @@ export default function ComplaintsPage() {
                   <div className="min-w-0">
                     <p className="font-semibold">{c.subject || c.listing?.title || 'Complaint'}</p>
                     <p className="text-xs text-muted-foreground">
-                      {COMPLAINT_REASON_LABELS[c.reason] || c.reason} ·{' '}
-                      {new Date(c.createdAt).toLocaleDateString('en-GB', {
-                        day: 'numeric',
-                        month: 'short',
-                        year: 'numeric',
-                      })}
+                      {COMPLAINT_REASON_LABELS[c.reason] || c.reason} · {formatDate(c.createdAt)}
                       {c.listing && (
                         <>
                           {' · '}

@@ -1,4 +1,5 @@
 import { createContext, useContext } from 'react';
+import { isAdminAccount, isOwnerAccount } from '@/lib/roles';
 
 export const AuthContext = createContext(null);
 
@@ -10,7 +11,18 @@ export function useAuth() {
 
 /** Where a user lands after signing in. */
 export function homePathFor(user) {
-  if (user?.roles?.includes('admin')) return '/admin';
-  if (user?.roles?.includes('owner') || user?.roles?.includes('agent')) return '/owner';
+  if (isAdminAccount(user)) return '/admin';
+  if (isOwnerAccount(user)) return '/owner';
   return '/dashboard';
+}
+
+/**
+ * The signed-in account's type. isSeeker is true for anyone who is neither an owner nor an admin,
+ * guests included (they see seeker links such as Packs).
+ */
+export function useRole() {
+  const { user } = useAuth();
+  const isAdmin = isAdminAccount(user);
+  const isOwner = isOwnerAccount(user);
+  return { isAdmin, isOwner, isSeeker: !isAdmin && !isOwner };
 }

@@ -1,16 +1,18 @@
 import { useQuery } from '@tanstack/react-query';
 import { AVAILABILITY_LABELS, LISTING_STATUS_LABELS } from '@pp/shared';
 import { api } from '@/lib/api';
+import { pickLabel, tr } from '@/i18n';
 import { priceUnitLabel, t } from '@/lib/catalog';
-
-const taka = new Intl.NumberFormat('en-IN');
+import { formatBdt } from '@/lib/formatters';
 
 /** "৳15,000 per month" */
 export const formatRent = (rent) =>
-  rent?.amount ? `৳${taka.format(rent.amount)} ${priceUnitLabel(rent.unit)}` : 'Rent not set';
+  rent?.amount ? `${formatBdt(rent.amount)} ${priceUnitLabel(rent.unit)}` : tr('common.rentNotSet');
 
-export const statusLabel = (s) => LISTING_STATUS_LABELS[s]?.en ?? s;
-export const availabilityLabel = (a) => AVAILABILITY_LABELS[a]?.en ?? a;
+export const statusLabel = (s) =>
+  LISTING_STATUS_LABELS[s] ? pickLabel(LISTING_STATUS_LABELS[s]) : s;
+export const availabilityLabel = (a) =>
+  AVAILABILITY_LABELS[a] ? pickLabel(AVAILABILITY_LABELS[a]) : a;
 
 export const STATUS_BADGE = {
   draft: 'secondary',
@@ -66,4 +68,29 @@ export function usePublicListings(params) {
     queryKey: ['listings', qs],
     queryFn: () => api(`/listings${qs ? `?${qs}` : ''}`, { auth: false }),
   });
+}
+
+const clip = (s, max) => {
+  const text = String(s ?? '')
+    .replace(/\s+/g, ' ')
+    .trim();
+  return text.length > max ? `${text.slice(0, max - 1).trimEnd()}…` : text;
+};
+
+/**
+ * Page meta for a listing: public information only (title, area, rent, type, first photo),
+ * never the contact details or exact address.
+ */
+export function listingMeta(l) {
+  const place = l.location?.length ? placeName(l.location) : '';
+  const facts = [formatRent(l.rent), l.subcategory?.name && t(l.subcategory.name), place]
+    .filter(Boolean)
+    .join(' · ');
+  return {
+    title: place ? `${l.title} – ${place}` : l.title,
+    description: clip(`${facts}. ${l.description ?? ''}`, 160),
+    image: l.photos?.[0]?.url,
+    url: `/listings/${l.id}`,
+    type: 'article',
+  };
 }

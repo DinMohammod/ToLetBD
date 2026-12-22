@@ -11,12 +11,9 @@ import { useToast } from '@/components/ui/toastContext';
 import { api } from '@/lib/api';
 import { useMySubscription } from '@/lib/subscriptions';
 import { cn } from '@/lib/utils';
+import { formatBdt, formatDate } from '@/lib/formatters';
 
 /** Taka amount; unlike formatBdt, 0 reads as ৳0, not Free. */
-const taka = (n) => `৳${Number(n ?? 0).toLocaleString('en-IN')}`;
-
-const fmtDate = (d) =>
-  new Date(d).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
 
 /** An accessible on/off switch. */
 function Switch({ checked, onChange, disabled, label }) {
@@ -61,7 +58,7 @@ function CreditHistory({ history }) {
           {history.map((h) => (
             <tr key={h.id} className="border-t align-top">
               <td className="px-3 py-2.5 whitespace-nowrap text-muted-foreground">
-                {fmtDate(h.createdAt)}
+                {formatDate(h.createdAt)}
               </td>
               <td className="px-3 py-2.5">
                 <span className="font-medium">{CREDIT_TX_LABELS[h.type] ?? h.type}</span>
@@ -81,10 +78,11 @@ function CreditHistory({ history }) {
                   h.amount >= 0 ? 'text-success' : 'text-destructive',
                 )}
               >
-                {h.amount >= 0 ? '+' : '−'}৳{Math.abs(h.amount).toLocaleString('en-IN')}
+                {h.amount >= 0 ? '+' : '−'}
+                {formatBdt(Math.abs(h.amount))}
               </td>
               <td className="px-3 py-2.5 text-right whitespace-nowrap tabular-nums">
-                ৳{h.balanceAfter.toLocaleString('en-IN')}
+                {formatBdt(h.balanceAfter)}
               </td>
             </tr>
           ))}
@@ -169,7 +167,7 @@ export function CreditWallet() {
           <p className="font-medium">You have no active plan.</p>
           {last && (
             <p className="text-muted-foreground">
-              Your {last.plan.name} plan ended on {fmtDate(last.expiresAt)}.
+              Your {last.plan.name} plan ended on {formatDate(last.expiresAt)}.
               {last.renewalFailureReason &&
                 ` Automatic renewal didn't go through (${last.renewalFailureReason}), so no new credit was added.`}
             </p>
@@ -196,7 +194,7 @@ export function CreditWallet() {
           <div className="grid gap-1 rounded-xl bg-accent/60 p-4">
             <span className="text-xs text-muted-foreground">Remaining credit</span>
             <span className="text-2xl font-bold text-primary tabular-nums">
-              {taka(sub.remainingCredit)}
+              {formatBdt(sub.remainingCredit)}
             </span>
             <div
               className="h-1.5 overflow-hidden rounded-full bg-muted"
@@ -212,14 +210,16 @@ export function CreditWallet() {
               />
             </div>
             <span className="text-xs text-muted-foreground">
-              of {taka(sub.totalCredit)}
-              {sub.carryForwardCredit > 0 && ` (incl. ${taka(sub.carryForwardCredit)} carried)`}
+              of {formatBdt(sub.totalCredit)}
+              {sub.carryForwardCredit > 0 &&
+                ` (incl. ${formatBdt(sub.carryForwardCredit)} carried)`}
             </span>
           </div>
           <div className="grid gap-1 rounded-xl bg-accent/60 p-4">
             <span className="text-xs text-muted-foreground">Valid until</span>
             <span className="flex items-center gap-2 font-semibold">
-              <CalendarClock className="size-4 text-primary" aria-hidden /> {fmtDate(sub.expiresAt)}
+              <CalendarClock className="size-4 text-primary" aria-hidden />{' '}
+              {formatDate(sub.expiresAt)}
             </span>
             <span className="text-xs text-muted-foreground">
               {daysLeft} {daysLeft === 1 ? 'day' : 'days'} left
@@ -236,7 +236,7 @@ export function CreditWallet() {
             </span>
             <span className="text-xs text-muted-foreground">
               {sub.autoRenew
-                ? `Renews on ${fmtDate(sub.expiresAt)}; 25% of unused credit carries over.`
+                ? `Renews on ${formatDate(sub.expiresAt)}; 25% of unused credit carries over.`
                 : 'Off: unused credit expires on the last day.'}
             </span>
           </div>

@@ -3,6 +3,7 @@ import { Bell, CheckCheck } from 'lucide-react';
 import { Link } from 'react-router';
 import { Spinner } from '@/components/ui/feedback';
 import { useMarkAllRead, useNotifications, useUnreadCount } from '@/lib/notifications';
+import { useI18n } from '@/i18n';
 import { cn } from '@/lib/utils';
 import { NotificationList } from './NotificationList';
 
@@ -15,6 +16,7 @@ export function NotificationBell({ className }) {
   const { data: unread = 0 } = useUnreadCount();
   const list = useNotifications({ limit: RECENT, enabled: open });
   const markAll = useMarkAllRead();
+  const { t } = useI18n();
 
   useEffect(() => {
     if (!open) return undefined;
@@ -43,7 +45,9 @@ export function NotificationBell({ className }) {
         )}
         aria-haspopup="dialog"
         aria-expanded={open}
-        aria-label={unread > 0 ? `Notifications, ${unread} unread` : 'Notifications'}
+        aria-label={
+          unread > 0 ? t('notifications.bellUnread', { count: unread }) : t('notifications.title')
+        }
         onClick={() => setOpen((v) => !v)}
       >
         <Bell className="size-5" aria-hidden />
@@ -56,11 +60,11 @@ export function NotificationBell({ className }) {
       {open && (
         <div
           role="dialog"
-          aria-label="Notifications"
+          aria-label={t('notifications.title')}
           className="fixed inset-x-4 top-16 z-50 origin-top-right sm:absolute sm:inset-x-auto sm:top-auto sm:right-0 sm:mt-2 sm:w-[22rem] animate-in rounded-2xl border bg-popover shadow-lift duration-150 fade-in zoom-in-95"
         >
           <div className="flex items-center justify-between gap-2 border-b px-4 py-3">
-            <p className="text-sm font-semibold">Notifications</p>
+            <p className="text-sm font-semibold">{t('notifications.title')}</p>
             {unread > 0 && (
               <button
                 type="button"
@@ -68,7 +72,7 @@ export function NotificationBell({ className }) {
                 disabled={markAll.isPending}
                 className="flex items-center gap-1 rounded-md text-xs font-medium text-primary hover:underline disabled:opacity-60"
               >
-                <CheckCheck className="size-3.5" aria-hidden /> Mark all as read
+                <CheckCheck className="size-3.5" aria-hidden /> {t('notifications.markAll')}
               </button>
             )}
           </div>
@@ -79,15 +83,13 @@ export function NotificationBell({ className }) {
               </div>
             ) : list.error ? (
               <p className="px-3 py-6 text-center text-sm text-destructive">
-                Could not load notifications.
+                {t('notifications.loadError')}
               </p>
             ) : items.length === 0 ? (
               <div className="grid justify-items-center gap-1 px-3 py-8 text-center">
                 <Bell className="size-6 text-muted-foreground" aria-hidden />
-                <p className="text-sm font-medium">No notifications yet</p>
-                <p className="text-xs text-muted-foreground">
-                  Updates on your complaints and visit requests will show here.
-                </p>
+                <p className="text-sm font-medium">{t('notifications.emptyTitle')}</p>
+                <p className="text-xs text-muted-foreground">{t('notifications.emptyShort')}</p>
               </div>
             ) : (
               <NotificationList items={items} compact onNavigate={() => setOpen(false)} />
@@ -98,7 +100,7 @@ export function NotificationBell({ className }) {
             onClick={() => setOpen(false)}
             className="block border-t px-4 py-2.5 text-center text-sm font-medium text-primary hover:bg-secondary/60"
           >
-            View all notifications
+            {t('notifications.viewAll')}
           </Link>
         </div>
       )}

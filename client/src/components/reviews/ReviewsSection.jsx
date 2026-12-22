@@ -11,6 +11,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { useAuth } from '@/auth/context';
 import { api } from '@/lib/api';
 import { cn } from '@/lib/utils';
+import { formatDate } from '@/lib/formatters';
 
 function Stars({ value, className = 'size-4' }) {
   return (
@@ -187,11 +188,7 @@ export function ReviewsSection({ listingId }) {
                   {r.reviewer} <Stars value={r.rating} className="size-3.5" />
                 </span>
                 <time className="text-xs text-muted-foreground" dateTime={r.createdAt}>
-                  {new Date(r.createdAt).toLocaleDateString('en-GB', {
-                    day: 'numeric',
-                    month: 'short',
-                    year: 'numeric',
-                  })}
+                  {formatDate(r.createdAt)}
                 </time>
               </div>
               <p className="text-sm leading-relaxed whitespace-pre-line text-foreground/90">

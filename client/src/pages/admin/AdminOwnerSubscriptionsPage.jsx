@@ -25,12 +25,8 @@ import { useToast } from '@/components/ui/toastContext';
 import { ApiError, api } from '@/lib/api';
 import { cn } from '@/lib/utils';
 import { AdminNav } from './AdminNav';
+import { formatBdt, formatDate } from '@/lib/formatters';
 
-const taka = (n) => `৳${Number(n ?? 0).toLocaleString('en-IN')}`;
-const fmtDate = (d) =>
-  d
-    ? new Date(d).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })
-    : '—';
 const cap = (s) => (s ? s[0].toUpperCase() + s.slice(1) : '');
 const STATUS_BADGE = { active: 'free', ending: 'locked', expired: 'outline', cancelled: 'danger' };
 
@@ -162,7 +158,7 @@ function SubscribersTab() {
             </div>
             <span className="font-semibold">{cap(s.planSlug)}</span>
             <div className="text-xs text-muted-foreground">
-              {fmtDate(s.startedAt)} → {fmtDate(s.expiresAt)}
+              {formatDate(s.startedAt)} → {formatDate(s.expiresAt)}
               {s.scheduledDowngrade && (
                 <span className="block">Downgrade to {cap(s.scheduledDowngrade)} scheduled</span>
               )}
@@ -275,7 +271,7 @@ function HistoryTab() {
             {data.items.map((t) => (
               <tr key={t.id} className="border-t align-top">
                 <td className="px-4 py-2.5 whitespace-nowrap text-muted-foreground">
-                  {fmtDate(t.createdAt)}
+                  {formatDate(t.createdAt)}
                 </td>
                 <td className="px-4 py-2.5">
                   <span className="font-medium">{t.owner?.name}</span>
@@ -287,7 +283,7 @@ function HistoryTab() {
                   {t.by && <span className="block text-xs text-muted-foreground">by {t.by}</span>}
                 </td>
                 <td className="px-4 py-2.5 text-right tabular-nums">
-                  {t.amountBdt ? taka(t.amountBdt) : '—'}
+                  {t.amountBdt ? formatBdt(t.amountBdt) : '—'}
                 </td>
                 <td className="px-4 py-2.5">
                   <Badge
@@ -497,8 +493,8 @@ export default function AdminOwnerSubscriptionsPage() {
         />
         <StatCard
           label="Revenue (last 30 days)"
-          value={o ? taka(o.monthlyRevenueBdt) : undefined}
-          hint={o ? `+ ${taka(o.monthlyFeaturedRevenueBdt)} featured boosts` : undefined}
+          value={o ? formatBdt(o.monthlyRevenueBdt) : undefined}
+          hint={o ? `+ ${formatBdt(o.monthlyFeaturedRevenueBdt)} featured boosts` : undefined}
           icon={BadgeDollarSign}
           tone="info"
           loading={!o}

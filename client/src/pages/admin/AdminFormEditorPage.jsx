@@ -20,6 +20,7 @@ import { ApiError, api } from '@/lib/api';
 import { priceUnitLabel, sectionLabel, t } from '@/lib/catalog';
 import { AdminNav } from './AdminNav';
 import { LoadingState } from '@/components/ui/feedback';
+import { formatDateTime } from '@/lib/formatters';
 
 const TYPE_LABELS = {
   text: 'Short text',
@@ -500,7 +501,7 @@ function Editor({ data, subKey, onSaved }) {
                 <span className="min-w-0">
                   <span className="block truncate">{v.note}</span>
                   <span className="text-xs text-muted-foreground">
-                    {new Date(v.createdAt).toLocaleString('en-GB')}
+                    {formatDateTime(v.createdAt)}
                   </span>
                 </span>
               </li>

@@ -10,9 +10,7 @@ import { Spinner } from '@/components/ui/feedback';
 import { api } from '@/lib/api';
 import { goToCheckout } from '@/lib/ownerPlans';
 import { cn } from '@/lib/utils';
-
-const fmtDate = (d) =>
-  new Date(d).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+import { formatDate } from '@/lib/formatters';
 
 /** Pick a featured add-on for one listing and pay for it. */
 export function FeatureListingDialog({ listing, onClose }) {
@@ -40,7 +38,7 @@ export function FeatureListingDialog({ listing, onClose }) {
             Featured listings appear first in search with a “Featured” badge. This is separate from
             your owner plan.
             {listing.featuredUntil &&
-              ` Already featured until ${fmtDate(listing.featuredUntil)}: a new boost starts after that.`}
+              ` Already featured until ${formatDate(listing.featuredUntil)}: a new boost starts after that.`}
           </p>
           <div role="radiogroup" aria-label="Featured plan" className="grid gap-2 sm:grid-cols-3">
             {FEATURED_PLANS.map((p) => (

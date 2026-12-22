@@ -20,9 +20,7 @@ import { PACK_STATUS_BADGE, useUserDashboard } from '@/lib/categoryPacks';
 import { goToCheckout } from '@/lib/ownerPlans';
 import { useMySubscription } from '@/lib/subscriptions';
 import { cn } from '@/lib/utils';
-
-const fmtDate = (d) =>
-  new Date(d).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+import { formatDate } from '@/lib/formatters';
 
 function PackCard({ pack }) {
   const navigate = useNavigate();
@@ -78,8 +76,8 @@ function PackCard({ pack }) {
       </div>
       <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
         <CalendarClock className="size-3.5" aria-hidden />
-        {pack.status === 'expired' ? 'Expired' : 'Valid until'} {fmtDate(pack.expiresAt)} · only for{' '}
-        {pack.categoryLabel}
+        {pack.status === 'expired' ? 'Expired' : 'Valid until'} {formatDate(pack.expiresAt)} · only
+        for {pack.categoryLabel}
       </p>
       {(pack.remainingUnlocks === 0 || pack.status === 'expired') && (
         <Button
@@ -235,7 +233,7 @@ export default function SeekerDashboardPage() {
                       </Badge>
                     </td>
                     <td className="px-4 py-2.5 whitespace-nowrap text-muted-foreground">
-                      {fmtDate(u.unlockedAt)}
+                      {formatDate(u.unlockedAt)}
                     </td>
                     <td className="px-4 py-2.5 text-right">
                       <Button asChild size="sm" variant="outline">

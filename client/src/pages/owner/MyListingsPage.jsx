@@ -13,6 +13,7 @@ import { api } from '@/lib/api';
 import { useMyOwnerPlan } from '@/lib/ownerPlans';
 import { MISSING_LABELS, STATUS_BADGE, availabilityLabel, statusLabel } from '@/lib/listings';
 import { LoadingState } from '@/components/ui/feedback';
+import { formatDayMonth } from '@/lib/formatters';
 
 function OwnerActions({ listing, onError, onBoost }) {
   const queryClient = useQueryClient();
@@ -37,11 +38,7 @@ function OwnerActions({ listing, onError, onBoost }) {
         </Badge>
         {listing.featuredUntil && (
           <Badge variant="verified">
-            <Rocket aria-hidden /> Featured until{' '}
-            {new Date(listing.featuredUntil).toLocaleDateString('en-GB', {
-              day: 'numeric',
-              month: 'short',
-            })}
+            <Rocket aria-hidden /> Featured until {formatDayMonth(listing.featuredUntil)}
           </Badge>
         )}
         {status === 'draft' && listing.missing.length > 0 && (

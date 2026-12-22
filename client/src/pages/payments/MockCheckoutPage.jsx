@@ -7,7 +7,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { api } from '@/lib/api';
 import { placeName } from '@/lib/listings';
-import { formatBdt } from '@/lib/pricing';
+import { formatPrice } from '@/lib/formatters';
 
 /** Development checkout page shown when PAYMENT_PROVIDER=mock (never enabled in production). */
 export default function MockCheckoutPage() {
@@ -99,7 +99,7 @@ export default function MockCheckoutPage() {
           {data.location?.length > 0 && (
             <p className="text-xs text-muted-foreground">{placeName(data.location)}</p>
           )}
-          <p className="mt-2 text-lg font-bold text-primary">{formatBdt(data.amountBdt)}</p>
+          <p className="mt-2 text-lg font-bold text-primary">{formatPrice(data.amountBdt)}</p>
           <p className="font-mono text-xs text-muted-foreground">Ref: {data.tranId}</p>
         </div>
 
@@ -126,7 +126,9 @@ export default function MockCheckoutPage() {
               disabled={complete.isPending}
               onClick={() => complete.mutate('success')}
             >
-              {complete.isPending ? 'Processing...' : `Pay ${formatBdt(data.amountBdt)} (Success)`}
+              {complete.isPending
+                ? 'Processing...'
+                : `Pay ${formatPrice(data.amountBdt)} (Success)`}
             </Button>
             <Button
               type="button"

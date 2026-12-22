@@ -1,22 +1,11 @@
 import { CalendarCheck, Flag, Inbox } from 'lucide-react';
 import { useNavigate } from 'react-router';
-import { timeAgo, useMarkRead } from '@/lib/notifications';
+import { timeAgo } from '@/lib/formatters';
+import { useMarkRead } from '@/lib/notifications';
+import { scrollToLinkHash } from '@/lib/scroll';
 import { cn } from '@/lib/utils';
 
 const ICONS = { complaint_update: Flag, visit_update: CalendarCheck, visit_request: CalendarCheck };
-
-/**
- * In-app navigation doesn't jump to "#section" by itself, and the target page may still be loading,
- * so look for the element for a couple of seconds and scroll to it once it is there.
- */
-function scrollToWhenReady(id, tries = 20) {
-  const el = document.getElementById(id);
-  if (el) {
-    el.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    return;
-  }
-  if (tries > 0) setTimeout(() => scrollToWhenReady(id, tries - 1), 100);
-}
 
 /**
  * Notifications as a list of buttons. Clicking one marks it read and opens its page.
@@ -31,8 +20,7 @@ export function NotificationList({ items, onNavigate, compact = false }) {
     onNavigate?.();
     if (!n.link) return;
     navigate(n.link);
-    const hash = n.link.split('#')[1];
-    if (hash) scrollToWhenReady(hash);
+    scrollToLinkHash(n.link);
   };
 
   return (

@@ -6,9 +6,9 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { api } from '@/lib/api';
 import { t } from '@/lib/catalog';
-import { formatBdt } from '@/lib/pricing';
 import { AdminNav } from './AdminNav';
 import { LoadingState } from '@/components/ui/feedback';
+import { formatDate, formatPrice } from '@/lib/formatters';
 
 function PriceHistory({ subKey }) {
   const { data, isLoading, error } = useQuery({
@@ -23,10 +23,10 @@ function PriceHistory({ subKey }) {
         <li key={h.version} className="flex flex-wrap items-center justify-between gap-2">
           <span>
             <span className="font-medium text-foreground">v{h.version}</span> ·{' '}
-            {formatBdt(h.amountBdt)} — {h.note}
+            {formatPrice(h.amountBdt)} — {h.note}
           </span>
           <span>
-            {h.changedBy} · {new Date(h.changedAt).toLocaleDateString('en-GB')}
+            {h.changedBy} · {formatDate(h.changedAt)}
           </span>
         </li>
       ))}
@@ -76,7 +76,7 @@ function PriceRow({ item, onFeedback }) {
           <p className="text-xs text-muted-foreground">{item.lastNote}</p>
         </div>
         <div className="flex items-center gap-2">
-          <span className="text-lg font-semibold text-primary">{formatBdt(item.amountBdt)}</span>
+          <span className="text-lg font-semibold text-primary">{formatPrice(item.amountBdt)}</span>
           <Button type="button" variant="ghost" size="sm" onClick={() => setShowHistory((v) => !v)}>
             {showHistory ? 'Hide history' : 'History'}
           </Button>

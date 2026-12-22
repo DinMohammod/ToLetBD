@@ -37,6 +37,7 @@ import { useProtectedImage } from '@/lib/useProtectedImage';
 import { cn } from '@/lib/utils';
 import { AdminNav } from './AdminNav';
 import { VerificationRequestsSection } from './VerificationRequestsSection';
+import { formatDate, formatDateTime } from '@/lib/formatters';
 
 // ------------------------------------------------------------------ helpers
 
@@ -80,16 +81,6 @@ function overallStatus(item) {
 
 const lastSent = (item) =>
   [item.identity.submittedAt, item.ownership.submittedAt].filter(Boolean).sort().at(-1);
-
-const fmtDate = (d, withTime = false) =>
-  d
-    ? new Date(d).toLocaleString('en-GB', {
-        day: 'numeric',
-        month: 'short',
-        year: 'numeric',
-        ...(withTime ? { hour: '2-digit', minute: '2-digit' } : {}),
-      })
-    : '—';
 
 const shortId = (id) => `#${id.slice(-6).toUpperCase()}`;
 
@@ -270,8 +261,8 @@ function PartSection({ item, part, title, icon: Icon, docs, children, onZoom }) 
       ) : (
         <>
           <p className="text-xs text-muted-foreground">
-            Sent {fmtDate(p.submittedAt, true)}
-            {p.reviewedAt && ` · reviewed ${fmtDate(p.reviewedAt)}`}
+            Sent {formatDateTime(p.submittedAt)}
+            {p.reviewedAt && ` · reviewed ${formatDate(p.reviewedAt)}`}
           </p>
           {children}
           <div className={cn('grid gap-3', docs.length > 1 ? 'sm:grid-cols-3' : 'sm:max-w-xs')}>
@@ -305,7 +296,7 @@ function OwnerCard({ item }) {
     ['Email', item.owner?.email],
     ['Contact number', u?.contactPhone],
     ['WhatsApp', u?.whatsappPhone],
-    ['Account created', u ? fmtDate(u.createdAt) : null],
+    ['Account created', u ? formatDate(u.createdAt) : null],
     ['Account status', u?.status],
     [
       'Listings',
@@ -376,7 +367,9 @@ function ReviewPanel({ item, onClose }) {
         className="max-w-5xl"
         title={item ? `Verification ${shortId(item.id)}` : 'Verification'}
         description={
-          item ? `${item.owner?.name ?? 'Owner'} · last sent ${fmtDate(lastSent(item))}` : undefined
+          item
+            ? `${item.owner?.name ?? 'Owner'} · last sent ${formatDate(lastSent(item))}`
+            : undefined
         }
       >
         {item && (
@@ -464,7 +457,7 @@ function QueueRow({ item, onOpen }) {
       <DocTypeBadges item={item} />
       <div className="text-xs text-muted-foreground">
         <span className="md:hidden">Sent </span>
-        {fmtDate(lastSent(item))}
+        {formatDate(lastSent(item))}
       </div>
       <div className="flex flex-wrap items-center gap-1.5">
         <StatusBadge status={status} />

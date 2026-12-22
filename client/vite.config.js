@@ -11,6 +11,10 @@ export default defineConfig({
   server: {
     port: 5173,
     // Same-origin API calls in development, so the refresh cookie can stay SameSite=Strict.
-    proxy: { '/api': { target: 'http://localhost:4000', changeOrigin: false } },
+    proxy: {
+      '/api': { target: 'http://localhost:4000', changeOrigin: false },
+      // The site map is served by the API at the site root.
+      '/sitemap.xml': { target: 'http://localhost:4000', changeOrigin: false },
+    },
   },
 });

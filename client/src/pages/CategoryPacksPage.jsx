@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { useMutation } from '@tanstack/react-query';
 import { Check, Info, Package, ShieldAlert } from 'lucide-react';
-import { useAuth } from '@/auth/context';
+import { useAuth, useRole } from '@/auth/context';
 import { Alert } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -13,8 +13,7 @@ import { t } from '@/lib/catalog';
 import { usePackPlans, useUserDashboard } from '@/lib/categoryPacks';
 import { goToCheckout } from '@/lib/ownerPlans';
 import { cn } from '@/lib/utils';
-
-const taka = (n) => `৳${Number(n).toLocaleString('en-IN')}`;
+import { formatBdt } from '@/lib/formatters';
 
 function PackCard({ pack, owned, onBuy, busy, disabled }) {
   return (
@@ -25,7 +24,7 @@ function PackCard({ pack, owned, onBuy, busy, disabled }) {
       </div>
       <h3 className="text-lg font-semibold">{pack.name}</h3>
       <p className="flex items-baseline gap-1">
-        <span className="text-3xl font-bold tracking-tight">{taka(pack.priceBdt)}</span>
+        <span className="text-3xl font-bold tracking-tight">{formatBdt(pack.priceBdt)}</span>
         <span className="text-sm text-muted-foreground">/ {pack.validityDays} days</span>
       </p>
       <ul className="grid gap-1.5 text-sm">
@@ -38,8 +37,8 @@ function PackCard({ pack, owned, onBuy, busy, disabled }) {
         <li className="flex items-start gap-2">
           <Check className="mt-0.5 size-4 shrink-0 text-success" aria-hidden />
           {pack.savingBdt > 0
-            ? `Save ${taka(pack.savingBdt)} vs ${pack.unlockLimit} single unlocks (${taka(pack.singleUnlockBdt)} each)`
-            : `Single unlock is ${taka(pack.singleUnlockBdt)}`}
+            ? `Save ${formatBdt(pack.savingBdt)} vs ${pack.unlockLimit} single unlocks (${formatBdt(pack.singleUnlockBdt)} each)`
+            : `Single unlock is ${formatBdt(pack.singleUnlockBdt)}`}
         </li>
       </ul>
       <p className="flex items-start gap-2 rounded-xl border border-warning/40 bg-warning/5 px-3 py-2 text-xs font-medium">
@@ -55,10 +54,9 @@ function PackCard({ pack, owned, onBuy, busy, disabled }) {
 
 export default function CategoryPacksPage() {
   const navigate = useNavigate();
-  const { isAuthenticated, hasRole } = useAuth();
-  const isAdmin = hasRole('admin');
+  const { isAuthenticated } = useAuth();
   // Packs are for seekers only: admins and owners see the page but can't buy.
-  const isOwner = hasRole('owner') || hasRole('agent');
+  const { isAdmin, isOwner } = useRole();
   const cantBuy = isAdmin || isOwner;
   const { data, isLoading, error } = usePackPlans();
   const mine = useUserDashboard(isAuthenticated && !cantBuy);

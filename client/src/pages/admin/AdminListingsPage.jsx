@@ -11,6 +11,7 @@ import { cn } from '@/lib/utils';
 import { AdminNav } from './AdminNav';
 import { LoadingState } from '@/components/ui/feedback';
 import { ListingTypeChips } from '@/components/admin/ListingTypeChips';
+import { formatDateTime } from '@/lib/formatters';
 
 const FILTERS = ['pending', ...LISTING_STATUS_VALUES.filter((s) => s !== 'pending'), 'all'];
 const filterLabel = (s) => (s === 'all' ? 'All' : statusLabel(s));
@@ -98,7 +99,7 @@ export default function AdminListingsPage() {
                   </span>
                 </span>
                 {l.submittedAt && status === 'pending' ? (
-                  <span>Sent {new Date(l.submittedAt).toLocaleString('en-GB')}</span>
+                  <span>Sent {formatDateTime(l.submittedAt)}</span>
                 ) : (
                   <Badge variant={STATUS_BADGE[l.status]}>{statusLabel(l.status)}</Badge>
                 )}

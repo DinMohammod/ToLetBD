@@ -29,13 +29,14 @@ import { Alert } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { useAuth } from '@/auth/context';
+import { useAuth, useRole } from '@/auth/context';
 import { cn } from '@/lib/utils';
 import { api, applyFieldErrors, setAccessToken } from '@/lib/api';
 import { LoadingState, Spinner } from '@/components/ui/feedback';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useToast } from '@/components/ui/toastContext';
+import { formatDate, formatMonthYear } from '@/lib/formatters';
 
 const AVATAR_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
 const AVATAR_MAX_BYTES = 5 * 1024 * 1024;
@@ -156,11 +157,7 @@ function ProfileHeaderCard() {
           </div>
           {user.createdAt && (
             <p className="text-sm text-muted-foreground">
-              Member since{' '}
-              {new Date(user.createdAt).toLocaleDateString('en-GB', {
-                month: 'long',
-                year: 'numeric',
-              })}
+              Member since {formatMonthYear(user.createdAt)}
             </p>
           )}
         </div>
@@ -285,15 +282,7 @@ function ProfileInfoCard() {
             <InfoRow
               icon={CalendarDays}
               label="Member since"
-              value={
-                user.createdAt
-                  ? new Date(user.createdAt).toLocaleDateString('en-GB', {
-                      day: 'numeric',
-                      month: 'short',
-                      year: 'numeric',
-                    })
-                  : ''
-              }
+              value={user.createdAt ? formatDate(user.createdAt) : ''}
             />
           </div>
           <div className="flex flex-col-reverse gap-2 border-t pt-4 sm:flex-row sm:justify-end">
@@ -676,13 +665,12 @@ function primaryRole(user) {
  * verification status. Listings, packs, unlocks and plans live on their dashboards.
  */
 export default function UserDashboardPage() {
-  const { hasRole } = useAuth();
+  const { isOwner, isAdmin } = useRole();
   const { hash } = useLocation();
   // Links like /account#owner-contact: scroll to that section once it is on the page.
   useEffect(() => {
     if (hash) document.getElementById(hash.slice(1))?.scrollIntoView({ block: 'start' });
   }, [hash]);
-  const isOwner = hasRole('owner') || hasRole('agent');
 
   const pointer = isOwner ? (
     <>
@@ -723,7 +711,7 @@ export default function UserDashboardPage() {
         main
       )}
       {/* Admins reach the admin panel from the navbar; no pointer needed. */}
-      {!hasRole('admin') && <p className="text-center text-sm text-muted-foreground">{pointer}</p>}
+      {!isAdmin && <p className="text-center text-sm text-muted-foreground">{pointer}</p>}
     </div>
   );
 }

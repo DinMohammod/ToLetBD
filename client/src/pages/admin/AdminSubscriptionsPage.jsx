@@ -27,10 +27,7 @@ import { useToast } from '@/components/ui/toastContext';
 import { ApiError, api } from '@/lib/api';
 import { CategoryPacksAdmin } from '@/components/admin/CategoryPacksAdmin';
 import { AdminNav } from './AdminNav';
-
-const taka = (n) => `৳${Number(n ?? 0).toLocaleString('en-IN')}`;
-const fmtDate = (d) =>
-  new Date(d).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+import { formatBdt, formatDate } from '@/lib/formatters';
 
 // ------------------------------------------------------------------ refund tool
 
@@ -63,7 +60,7 @@ function RefundDialog({ user, unlock, onClose }) {
       queryClient.invalidateQueries({ queryKey: ['admin-user-credit', user.id] });
       queryClient.invalidateQueries({ queryKey: ['admin-subscription-stats'] });
       toast(
-        `Refunded ${taka(res.refundedBdt)} to ${user.name}. New balance ${taka(res.remainingCredit)}.`,
+        `Refunded ${formatBdt(res.refundedBdt)} to ${user.name}. New balance ${formatBdt(res.remainingCredit)}.`,
       );
       onClose();
     },
@@ -101,7 +98,7 @@ function RefundDialog({ user, unlock, onClose }) {
             </NativeSelect>
           </div>
           <div className="grid gap-1.5">
-            <Label htmlFor="refund-amount">Amount (max {taka(unlock.amountBdt)})</Label>
+            <Label htmlFor="refund-amount">Amount (max {formatBdt(unlock.amountBdt)})</Label>
             <Input
               id="refund-amount"
               inputMode="numeric"
@@ -130,7 +127,7 @@ function RefundDialog({ user, unlock, onClose }) {
             </Button>
             <Button type="submit" disabled={refund.isPending || note.trim().length < 5}>
               {refund.isPending ? <Spinner /> : <Undo2 aria-hidden />} Refund{' '}
-              {taka(Number(amount) || 0)}
+              {formatBdt(Number(amount) || 0)}
             </Button>
           </div>
         </form>
@@ -160,9 +157,9 @@ function UserCredit({ userId }) {
         {sub ? (
           <p className="text-right">
             <span className="font-semibold capitalize">{sub.planSlug}</span> ·{' '}
-            <strong className="text-primary">{taka(sub.remainingCredit)}</strong> left
+            <strong className="text-primary">{formatBdt(sub.remainingCredit)}</strong> left
             <span className="block text-xs text-muted-foreground">
-              until {fmtDate(sub.expiresAt)}
+              until {formatDate(sub.expiresAt)}
             </span>
           </p>
         ) : (
@@ -181,11 +178,11 @@ function UserCredit({ userId }) {
               <div className="min-w-0">
                 <p className="truncate font-medium">{u.title}</p>
                 <p className="text-xs text-muted-foreground">
-                  {taka(u.amountBdt)} credit · {fmtDate(u.unlockedAt)}
+                  {formatBdt(u.amountBdt)} credit · {formatDate(u.unlockedAt)}
                 </p>
               </div>
               {u.refundedAt ? (
-                <Badge variant="free">Refunded {fmtDate(u.refundedAt)}</Badge>
+                <Badge variant="free">Refunded {formatDate(u.refundedAt)}</Badge>
               ) : (
                 <Button size="sm" variant="outline" disabled={!sub} onClick={() => setRefunding(u)}>
                   <Undo2 aria-hidden /> Refund
@@ -301,14 +298,14 @@ export default function AdminSubscriptionsPage() {
         />
         <StatCard
           label="Credit in wallets"
-          value={s ? taka(s.creditInWallets) : undefined}
+          value={s ? formatBdt(s.creditInWallets) : undefined}
           icon={Coins}
           tone="info"
           loading={!s}
         />
         <StatCard
           label="Plan revenue"
-          value={s ? taka(s.planRevenueBdt) : undefined}
+          value={s ? formatBdt(s.planRevenueBdt) : undefined}
           hint={s ? `${s.planPayments} payments` : undefined}
           icon={BadgeDollarSign}
           tone="success"

@@ -8,22 +8,24 @@ import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { api, applyFieldErrors } from '@/lib/api';
 import { cn } from '@/lib/utils';
+import { useI18n } from '@/i18n';
 
 const ACCOUNT_TYPES = [
   {
     value: 'user',
-    title: 'I am looking for a property',
-    text: 'Browse, unlock contact details, request visits.',
+    title: 'auth.lookingTitle',
+    text: 'auth.lookingText',
   },
   {
     value: 'owner',
-    title: 'I want to list a property',
-    text: 'Publish listings and receive visit requests.',
+    title: 'auth.listingTitle',
+    text: 'auth.listingText',
   },
 ];
 
 export default function RegisterPage() {
   const navigate = useNavigate();
+  const { t } = useI18n();
   const {
     register,
     handleSubmit,
@@ -53,13 +55,13 @@ export default function RegisterPage() {
 
   return (
     <AuthCard
-      title="Create your account"
-      description="We will email you a 6-digit code to confirm your account."
+      title={t('auth.registerTitle')}
+      description={t('auth.registerText')}
       footer={
         <>
-          Already registered?{' '}
+          {t('auth.alreadyRegistered')}{' '}
           <Link to="/login" className="font-medium text-primary hover:underline">
-            Sign in
+            {t('common.signIn')}
           </Link>
         </>
       }
@@ -67,31 +69,31 @@ export default function RegisterPage() {
       <form onSubmit={handleSubmit(onSubmit)} className="grid gap-4" noValidate>
         {errors.root && <Alert variant="destructive">{errors.root.message}</Alert>}
         <fieldset className="grid gap-2">
-          <legend className="mb-2 text-sm font-medium">Account type</legend>
-          {ACCOUNT_TYPES.map((t) => (
+          <legend className="mb-2 text-sm font-medium">{t('auth.accountType')}</legend>
+          {ACCOUNT_TYPES.map((type) => (
             <label
-              key={t.value}
+              key={type.value}
               className={cn(
                 'flex cursor-pointer gap-3 rounded-lg border p-3 text-sm',
-                accountType === t.value && 'border-primary bg-accent',
+                accountType === type.value && 'border-primary bg-accent',
               )}
             >
               <input
                 type="radio"
-                value={t.value}
+                value={type.value}
                 {...register('accountType')}
                 className="mt-1 accent-[var(--primary)]"
               />
               <span>
-                <span className="block font-medium">{t.title}</span>
-                <span className="text-muted-foreground">{t.text}</span>
+                <span className="block font-medium">{t(type.title)}</span>
+                <span className="text-muted-foreground">{t(type.text)}</span>
               </span>
             </label>
           ))}
         </fieldset>
         <FormField
           id="name"
-          label="Full name"
+          label={t('auth.fullName')}
           autoComplete="name"
           placeholder="e.g. Rahim Ahmed"
           registration={register('name')}
@@ -99,37 +101,37 @@ export default function RegisterPage() {
         />
         <FormField
           id="email"
-          label="Email address"
+          label={t('auth.email')}
           type="email"
           autoComplete="email"
           placeholder="e.g. name@example.com"
-          hint="We will send a 6-digit code to confirm your email."
+          hint={t('auth.emailHint')}
           registration={register('email')}
           error={errors.email?.message}
         />
         <FormField
           id="phone"
-          label="Mobile number (optional)"
+          label={t('auth.mobileOptional')}
           type="tel"
           inputMode="tel"
           autoComplete="tel"
           placeholder="e.g. 017XXXXXXXX"
-          hint="Saved as a contact number. It is not verified yet and is not used to sign in."
+          hint={t('auth.mobileHint')}
           registration={register('phone')}
           error={errors.phone?.message}
         />
         <FormField
           id="password"
-          label="Password"
+          label={t('auth.password')}
           type="password"
           autoComplete="new-password"
           placeholder="e.g. ToLet@2026"
-          hint="At least 8 characters, with a letter and a number."
+          hint={t('auth.passwordHint')}
           registration={register('password')}
           error={errors.password?.message}
         />
         <Button type="submit" disabled={isSubmitting}>
-          {isSubmitting ? 'Creating account...' : 'Create account'}
+          {isSubmitting ? t('auth.creating') : t('auth.createAccount')}
         </Button>
       </form>
     </AuthCard>

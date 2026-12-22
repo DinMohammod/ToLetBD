@@ -11,34 +11,36 @@ import { Button } from '@/components/ui/button';
 import { useAuth } from '@/auth/context';
 import { cn } from '@/lib/utils';
 import { ApiError, api, applyFieldErrors } from '@/lib/api';
+import { useI18n } from '@/i18n';
 
 const ROLE_COPY = {
   user: {
-    tab: 'User',
-    title: 'User Sign In',
-    subtitle: 'Sign in to browse, unlock contacts, and manage your subscriptions.',
-    button: 'Sign in as User',
+    tab: 'auth.tabUser',
+    title: 'auth.userTitle',
+    subtitle: 'auth.userSubtitle',
+    button: 'auth.userButton',
     home: '/dashboard',
   },
   owner: {
-    tab: 'Owner',
-    title: 'Owner Sign In',
-    subtitle: 'Sign in to manage your properties, listings, and inquiries.',
-    button: 'Sign in as Owner',
+    tab: 'auth.tabOwner',
+    title: 'auth.ownerTitle',
+    subtitle: 'auth.ownerSubtitle',
+    button: 'auth.ownerButton',
     home: '/owner',
   },
 };
 
 /** User / Owner switch at the top of the Sign In card. Admins have their own sign-in. */
 function RoleTabs({ role, onChange }) {
+  const { t } = useI18n();
   const tabs = [
-    { key: 'user', label: 'User', hint: 'Tenant / Seeker', icon: UserRound },
-    { key: 'owner', label: 'Owner', hint: 'Property Owner', icon: Building2 },
+    { key: 'user', label: t('auth.tabUser'), hint: t('auth.tabUserHint'), icon: UserRound },
+    { key: 'owner', label: t('auth.tabOwner'), hint: t('auth.tabOwnerHint'), icon: Building2 },
   ];
   return (
     <div
       role="tablist"
-      aria-label="Sign in as"
+      aria-label={t('auth.signInAs')}
       className="grid grid-cols-2 gap-1 rounded-xl border bg-muted/60 p-1"
       onKeyDown={(e) => {
         if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
@@ -84,6 +86,7 @@ export default function LoginPage({ adminOnly = false } = {}) {
   // /login?role=owner opens the Owner tab; anything else opens the User tab.
   const role = searchParams.get('role') === 'owner' ? 'owner' : 'user';
   const copy = ROLE_COPY[role];
+  const { t } = useI18n();
   // After a wrong-tab error: which tab the account belongs on (offered as a one-click switch).
   const [switchTo, setSwitchTo] = useState(null);
   const [useAdminLink, setUseAdminLink] = useState(false);
@@ -176,11 +179,11 @@ export default function LoginPage({ adminOnly = false } = {}) {
 
   return (
     <AuthCard
-      title={adminMode ? 'Admin Sign In' : copy.title}
+      title={adminMode ? 'Admin Sign In' : t(copy.title)}
       description={
         adminMode
           ? 'For ToLetBD administrators. You will be asked for your authenticator code next.'
-          : copy.subtitle
+          : t(copy.subtitle)
       }
       badge={
         adminMode ? (
@@ -205,7 +208,7 @@ export default function LoginPage({ adminOnly = false } = {}) {
                 className="mt-2 flex bg-card"
                 onClick={() => chooseRole(switchTo)}
               >
-                Switch to {ROLE_COPY[switchTo].tab} Sign In
+                Switch to {t(ROLE_COPY[switchTo].tab)} Sign In
               </Button>
             )}
             {useAdminLink && (
@@ -217,29 +220,29 @@ export default function LoginPage({ adminOnly = false } = {}) {
         )}
         <FormField
           id="identifier"
-          label="Email or mobile number"
+          label={t('auth.identifier')}
           type="text"
           autoComplete="username"
-          placeholder="name@example.com or 017XXXXXXXX"
+          placeholder={t('auth.identifierPlaceholder')}
           registration={register('identifier')}
           error={errors.identifier?.message}
         />
         <FormField
           id="password"
-          label="Password"
+          label={t('auth.password')}
           type="password"
           autoComplete="current-password"
-          placeholder="Enter your password"
+          placeholder={t('auth.passwordPlaceholder')}
           registration={register('password')}
           error={errors.password?.message}
         />
         <div className="text-right text-sm">
           <Link to="/forgot-password" className="text-primary hover:underline">
-            Forgot password?
+            {t('auth.forgot')}
           </Link>
         </div>
         <Button type="submit" disabled={isSubmitting}>
-          {isSubmitting ? 'Signing in...' : adminMode ? 'Sign in' : copy.button}
+          {isSubmitting ? t('auth.signingIn') : adminMode ? t('common.signIn') : t(copy.button)}
         </Button>
       </form>
     </AuthCard>

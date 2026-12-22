@@ -4,13 +4,16 @@ import { FIELD_SECTION_KEYS } from '@pp/shared';
 import { Alert } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { useAuth } from '@/auth/context';
+import { useRole } from '@/auth/context';
 import { iconFor, priceUnitLabel, sectionLabel, t, useSubcategoryForm } from '@/lib/catalog';
-import { formatBdt, usePublicPricing } from '@/lib/pricing';
+import { usePublicPricing } from '@/lib/pricing';
 import { NotFoundPage } from '@/pages/StatusPages';
 import { ListingCard, ListingGrid } from '@/components/listings/ListingCard';
 import { usePublicListings } from '@/lib/listings';
 import { LoadingState } from '@/components/ui/feedback';
+import { formatPrice } from '@/lib/formatters';
+import { useDocumentMeta } from '@/lib/meta';
+import { tr } from '@/i18n';
 
 function SubcategoryListings({ subKey }) {
   const { data, isLoading } = usePublicListings({ subcategory: subKey, limit: 24 });
@@ -44,10 +47,19 @@ function SubcategoryListings({ subKey }) {
 /** Public page for one property type: what its listings show for free and what stays locked. */
 export default function SubcategoryPage() {
   const { key } = useParams();
-  const { hasRole } = useAuth();
+  const { isOwner } = useRole();
   const { data, isLoading, error } = useSubcategoryForm(key);
   const { data: prices } = usePublicPricing();
   const unlockPrice = prices?.get(key);
+  useDocumentMeta(
+    data?.subcategory
+      ? {
+          title: t(data.subcategory.name),
+          description: `${t(data.subcategory.name)}: ${tr('meta.categoriesDescription')}`,
+          url: `/categories/${key}`,
+        }
+      : null,
+  );
 
   if (isLoading) return <LoadingState />;
   if (error?.status === 404) return <NotFoundPage />;
@@ -83,7 +95,7 @@ export default function SubcategoryPage() {
             </p>
           </div>
         </div>
-        {(hasRole('owner') || hasRole('agent')) && (
+        {isOwner && (
           <Button asChild variant="outline" className="w-full sm:w-auto">
             <Link to={`/owner/forms/${subcategory.key}`}>Preview the listing form</Link>
           </Button>
@@ -138,7 +150,7 @@ export default function SubcategoryPage() {
           </ul>
           {unlockPrice && (
             <p className="mt-4 text-lg font-bold text-primary">
-              {formatBdt(unlockPrice.amountBdt)}
+              {formatPrice(unlockPrice.amountBdt)}
               <span className="ml-1 text-xs font-normal text-muted-foreground">
                 one-time unlock fee
               </span>

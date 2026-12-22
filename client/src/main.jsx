@@ -5,6 +5,7 @@ import { RouterProvider } from 'react-router';
 import { AuthProvider } from '@/auth/AuthProvider';
 import { ToastProvider } from '@/components/ui/toast';
 import { router } from '@/router';
+import { I18nProvider } from '@/i18n/I18nProvider';
 import './index.css';
 
 const queryClient = new QueryClient({
@@ -15,9 +16,11 @@ createRoot(document.getElementById('root')).render(
   <StrictMode>
     <QueryClientProvider client={queryClient}>
       <AuthProvider>
-        <ToastProvider>
-          <RouterProvider router={router} />
-        </ToastProvider>
+        <I18nProvider>
+          <ToastProvider>
+            <RouterProvider router={router} />
+          </ToastProvider>
+        </I18nProvider>
       </AuthProvider>
     </QueryClientProvider>
   </StrictMode>,

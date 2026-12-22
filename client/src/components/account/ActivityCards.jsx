@@ -9,7 +9,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { LoadingState } from '@/components/ui/feedback';
 import { api } from '@/lib/api';
 import { AVAILABILITY_BADGE, availabilityLabel, formatRent, placeName } from '@/lib/listings';
-import { formatBdt } from '@/lib/pricing';
+import { formatDate, formatPrice } from '@/lib/formatters';
 
 /*
  * A seeker's activity: saved properties, visit requests and payments. Shown on the seeker
@@ -218,16 +218,11 @@ export function PaymentHistoryCard() {
                     </Link>
                   )}
                   <p className="font-mono text-xs text-muted-foreground">
-                    {p.tranId} ·{' '}
-                    {new Date(p.paidAt || p.createdAt).toLocaleDateString('en-GB', {
-                      day: 'numeric',
-                      month: 'short',
-                      year: 'numeric',
-                    })}
+                    {p.tranId} · {formatDate(p.paidAt || p.createdAt)}
                   </p>
                 </div>
                 <div className="flex items-center gap-2">
-                  <span className="font-semibold">{formatBdt(p.amountBdt)}</span>
+                  <span className="font-semibold">{formatPrice(p.amountBdt)}</span>
                   <Badge variant={statusBadge[p.status] ?? 'outline'}>{p.status}</Badge>
                 </div>
               </li>

@@ -11,8 +11,8 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useToast } from '@/components/ui/toastContext';
 import { ApiError, api } from '@/lib/api';
+import { formatBdt } from '@/lib/formatters';
 
-const taka = (n) => `৳${Number(n ?? 0).toLocaleString('en-IN')}`;
 const FIELDS = [
   ['priceBdt', 'Price (৳)'],
   ['unlockLimit', 'Unlocks'],
@@ -86,8 +86,8 @@ function EditPack({ pack, onClose }) {
         ))}
       </div>
       <p className="-mt-2 text-xs text-muted-foreground">
-        {taka(Number(form.priceBdt) / Math.max(1, Number(form.unlockLimit)))} per unlock (single
-        unlock is {taka(pack.singleUnlockBdt)}).
+        {formatBdt(Number(form.priceBdt) / Math.max(1, Number(form.unlockLimit)))} per unlock
+        (single unlock is {formatBdt(pack.singleUnlockBdt)}).
       </p>
       <CheckboxField
         id="pack-active"
@@ -173,14 +173,14 @@ export function CategoryPacksAdmin() {
                   </span>
                 </td>
                 <td className="px-4 py-2.5 text-right font-semibold tabular-nums">
-                  {taka(p.priceBdt)}
+                  {formatBdt(p.priceBdt)}
                 </td>
                 <td className="px-4 py-2.5 text-right tabular-nums">{p.unlockLimit}</td>
                 <td className="px-4 py-2.5 text-right tabular-nums">{p.validityDays}</td>
                 <td className="px-4 py-2.5 text-right tabular-nums">
                   {p.sold} / {p.activeNow}
                 </td>
-                <td className="px-4 py-2.5 text-right tabular-nums">{taka(p.revenueBdt)}</td>
+                <td className="px-4 py-2.5 text-right tabular-nums">{formatBdt(p.revenueBdt)}</td>
                 <td className="px-4 py-2.5 text-right">
                   <Button size="sm" variant="outline" onClick={() => setEditing(p)}>
                     <Pencil aria-hidden /> Edit

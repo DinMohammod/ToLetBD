@@ -11,6 +11,7 @@ import { LoadingState, Spinner } from '@/components/ui/feedback';
 import { Label } from '@/components/ui/label';
 import { NativeSelect } from '@/components/ui/select';
 import { ApiError, api } from '@/lib/api';
+import { formatDate } from '@/lib/formatters';
 
 const STATUS = {
   unverified: { label: 'Not submitted', variant: 'outline' },
@@ -104,8 +105,7 @@ function ReviewNote({ part }) {
   if (part.status === 'pending')
     return (
       <Alert variant="info">
-        Sent on {new Date(part.submittedAt).toLocaleDateString('en-GB')}. Our team usually checks
-        within 1–2 working days.
+        Sent on {formatDate(part.submittedAt)}. Our team usually checks within 1–2 working days.
       </Alert>
     );
   if (part.status === 'approved') return <Alert variant="success">Approved. Thank you!</Alert>;

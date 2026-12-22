@@ -20,10 +20,8 @@ import { useToast } from '@/components/ui/toastContext';
 import { api } from '@/lib/api';
 import { goToCheckout, useMyOwnerPlan, useOwnerPlans } from '@/lib/ownerPlans';
 import { cn } from '@/lib/utils';
+import { formatDate, formatPrice } from '@/lib/formatters';
 
-const taka = (n) => (n === 0 ? 'Free' : `৳${Number(n).toLocaleString('en-IN')}`);
-const fmtDate = (d) =>
-  new Date(d).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
 const LEVEL = { none: '—', basic: 'Basic', standard: 'Standard', advanced: 'Advanced' };
 const TX_LABEL = {
   subscribe: 'Subscribed',
@@ -73,10 +71,10 @@ function PlanCard({ plan, current, cycle, onAction, busy }) {
           {plan.name}
         </h3>
         {isCurrent && <Badge>Current plan</Badge>}
-        {scheduled && <Badge variant="outline">Starts {fmtDate(cycle.expiresAt)}</Badge>}
+        {scheduled && <Badge variant="outline">Starts {formatDate(cycle.expiresAt)}</Badge>}
       </div>
       <p className="flex items-baseline gap-1">
-        <span className="text-3xl font-bold tracking-tight">{taka(plan.priceBdt)}</span>
+        <span className="text-3xl font-bold tracking-tight">{formatPrice(plan.priceBdt)}</span>
         {plan.priceBdt > 0 && <span className="text-sm text-muted-foreground">/ 30 days</span>}
       </p>
       <ul className="grid gap-1.5 text-sm">
@@ -176,7 +174,7 @@ export default function OwnerSubscriptionPage() {
           {cycle ? (
             <span className="flex items-center gap-1.5 text-sm text-muted-foreground">
               <CalendarClock className="size-4" aria-hidden />
-              {cycle.cancelledAt ? 'Ends' : 'Valid until'} {fmtDate(cycle.expiresAt)}
+              {cycle.cancelledAt ? 'Ends' : 'Valid until'} {formatDate(cycle.expiresAt)}
             </span>
           ) : (
             <span className="text-sm text-muted-foreground">Free forever. Upgrade any time.</span>
@@ -184,7 +182,7 @@ export default function OwnerSubscriptionPage() {
           {cycle?.scheduledDowngrade && (
             <span className="text-sm">
               Moves to <strong className="capitalize">{cycle.scheduledDowngrade}</strong> on{' '}
-              {fmtDate(cycle.expiresAt)}
+              {formatDate(cycle.expiresAt)}
               {cycle.scheduledDowngradePaid ? ' (paid)' : ''}.
             </span>
           )}
@@ -313,7 +311,7 @@ export default function OwnerSubscriptionPage() {
                   <span className="font-medium capitalize">{f.planSlug}</span> · {f.listingTitle}
                 </span>
                 <Badge variant={f.status === 'active' ? 'verified' : 'outline'}>
-                  {f.status === 'active' ? `Until ${fmtDate(f.expiresAt)}` : 'Ended'}
+                  {f.status === 'active' ? `Until ${formatDate(f.expiresAt)}` : 'Ended'}
                 </Badge>
               </li>
             ))}
@@ -340,7 +338,7 @@ export default function OwnerSubscriptionPage() {
                 {history.map((h) => (
                   <tr key={h.id} className="border-t align-top">
                     <td className="px-4 py-2.5 whitespace-nowrap text-muted-foreground">
-                      {fmtDate(h.createdAt)}
+                      {formatDate(h.createdAt)}
                     </td>
                     <td className="px-4 py-2.5">
                       <span className="font-medium">{TX_LABEL[h.type]}</span>
@@ -395,19 +393,20 @@ export default function OwnerSubscriptionPage() {
               </p>
             )}
             {confirm.kind === 'renew' && (
-              <p>Adds 30 days after {cycle ? fmtDate(cycle.expiresAt) : 'today'}.</p>
+              <p>Adds 30 days after {cycle ? formatDate(cycle.expiresAt) : 'today'}.</p>
             )}
             {confirm.kind === 'downgrade' && (
               <p>
-                You keep {current.name} until {fmtDate(cycle.expiresAt)}, then move to{' '}
+                You keep {current.name} until {formatDate(cycle.expiresAt)}, then move to{' '}
                 {confirm.plan.name} ({confirm.plan.activeListingLimit} active listings).
-                {confirm.plan.priceBdt > 0 && ` You pay ${taka(confirm.plan.priceBdt)} now.`} Any
-                listings over the new limit are unpublished then, never deleted.
+                {confirm.plan.priceBdt > 0 &&
+                  ` You pay ${formatPrice(confirm.plan.priceBdt)} now.`}{' '}
+                Any listings over the new limit are unpublished then, never deleted.
               </p>
             )}
             {confirm.kind === 'cancel' && (
               <p>
-                Your plan won’t renew. You keep it until {fmtDate(cycle.expiresAt)}, then move to
+                Your plan won’t renew. You keep it until {formatDate(cycle.expiresAt)}, then move to
                 Free: one listing stays live and the rest are unpublished (kept, not deleted).
               </p>
             )}
@@ -425,7 +424,7 @@ export default function OwnerSubscriptionPage() {
                   ? 'Cancel plan'
                   : confirm.kind === 'downgrade' && confirm.plan.priceBdt === 0
                     ? 'Schedule downgrade'
-                    : `Pay ${taka(confirm.plan.priceBdt)}`}
+                    : `Pay ${formatPrice(confirm.plan.priceBdt)}`}
               </Button>
             </div>
           </div>

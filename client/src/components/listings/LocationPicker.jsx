@@ -1,9 +1,10 @@
 import { Label } from '@/components/ui/label';
+import { getLang, tr } from '@/i18n';
 import { NativeSelect } from '@/components/ui/select';
 import { t } from '@/lib/catalog';
 import { useLocations } from '@/lib/listings';
 
-const LEVELS = ['Division', 'District', 'Upazila / Thana', 'Area'];
+const LEVELS = ['location.division', 'location.district', 'location.upazila', 'location.area'];
 
 /** The keys of a place and its ancestors: a.b.c -> [a, a.b, a.b.c] */
 const pathOf = (key) =>
@@ -19,7 +20,7 @@ function Level({ index, parent, value, onPick, idPrefix }) {
   return (
     <div className="grid gap-2">
       <Label htmlFor={id}>
-        {LEVELS[index]}
+        {tr(LEVELS[index])}
         {index === 3 && <span className="font-normal text-muted-foreground"> (optional)</span>}
       </Label>
       <NativeSelect
@@ -28,11 +29,11 @@ function Level({ index, parent, value, onPick, idPrefix }) {
         disabled={isLoading}
         onChange={(e) => onPick(e.target.value || parent || '')}
       >
-        <option value="">{isLoading ? 'Loading...' : 'Choose...'}</option>
+        <option value="">{isLoading ? tr('common.loading') : tr('location.choose')}</option>
         {options.map((o) => (
           <option key={o.key} value={o.key}>
             {t(o.name)}
-            {o.name.bn && o.name.bn !== o.name.en ? ` (${o.name.bn})` : ''}
+            {getLang() === 'en' && o.name.bn && o.name.bn !== o.name.en ? ` (${o.name.bn})` : ''}
           </option>
         ))}
       </NativeSelect>

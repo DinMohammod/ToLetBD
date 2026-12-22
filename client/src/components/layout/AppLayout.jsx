@@ -1,8 +1,25 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, NavLink, Outlet, useNavigate } from 'react-router';
-import { Building2, ChevronDown, LogOut, Menu, ShieldCheck, User, X } from 'lucide-react';
+import {
+  Bookmark,
+  Building2,
+  CalendarCheck,
+  ChevronDown,
+  Crown,
+  Flag,
+  LayoutGrid,
+  LogOut,
+  Menu,
+  Search,
+  User,
+  X,
+} from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { homePathFor, useAuth } from '@/auth/context';
+import { homePathFor, useAuth, useRole } from '@/auth/context';
+import { useI18n } from '@/i18n';
+import { RouteMeta } from '@/lib/meta';
+import { scrollToLinkHash } from '@/lib/scroll';
+import { LanguageToggle } from './LanguageToggle';
 import { cn } from '@/lib/utils';
 import { SiteFooter } from './SiteFooter';
 import { NotificationBell } from '@/components/notifications/NotificationBell';
@@ -59,40 +76,62 @@ export function UserAvatar({ user, srcOverride, className }) {
   );
 }
 
+/**
+ * Navigation per account type. "bar" links sit in the header; "menu" links go in the Account
+ * dropdown (and the phone menu) to keep the bar short.
+ */
 function useNavLinks() {
-  const { hasRole } = useAuth();
-  const isOwner = !hasRole('admin') && (hasRole('owner') || hasRole('agent'));
-  const isSeeker = !hasRole('admin') && !isOwner;
+  const { isAdmin, isOwner: ownerAccount } = useRole();
+  const { t } = useI18n();
+  const isOwner = !isAdmin && ownerAccount;
   const planLabel = useOwnerPlanLabel(isOwner);
-  return [
-    { to: '/listings', label: 'Browse' },
-    { to: '/categories', label: 'Categories' },
-    // Seekers only (not owners, not admins): their unlock dashboard and the category packs.
-    ...(isSeeker
-      ? [
-          { to: '/dashboard', label: 'Dashboard', end: true },
-          { to: '/subscriptions', label: 'Packs' },
-        ]
-      : []),
-    ...(isOwner
-      ? [
-          { to: '/owner', label: 'Owner Dashboard', end: true },
-          { to: '/owner/listings', label: 'My listings' },
-          { to: '/owner/subscription', label: planLabel },
-        ]
-      : []),
-    ...(hasRole('admin') ? [{ to: '/admin', label: 'Admin', end: true }] : []),
-    // Only signed-in users get these links: the navbar shows a separate, shorter set to guests.
-    // Admins review complaints; everyone else files them.
-    hasRole('admin')
-      ? { to: '/admin/complaints', label: 'Complaint Reviews' }
-      : { to: '/complaints', label: 'Complaints' },
-  ];
+
+  if (isAdmin) {
+    return {
+      bar: [
+        { to: '/listings', label: t('nav.browse') },
+        { to: '/categories', label: t('nav.categories') },
+        { to: '/admin', label: t('nav.admin'), end: true },
+        { to: '/admin/complaints', label: t('nav.complaintReviews') },
+      ],
+      menu: [],
+    };
+  }
+  if (isOwner) {
+    // Core owner work stays one click away; browsing and settings move to the menu.
+    return {
+      bar: [
+        { to: '/owner', label: t('nav.ownerDashboard'), end: true },
+        { to: '/owner/listings', label: t('nav.myListings') },
+        { to: '/owner/visits', label: t('nav.visitRequests') },
+      ],
+      menu: [
+        { to: '/owner/subscription', label: planLabel, icon: Crown },
+        { to: '/listings', label: t('nav.browse'), icon: Search },
+        { to: '/categories', label: t('nav.categories'), icon: LayoutGrid },
+        { to: '/complaints', label: t('nav.complaints'), icon: Flag },
+      ],
+    };
+  }
+  return {
+    bar: [
+      { to: '/listings', label: t('nav.browse') },
+      { to: '/categories', label: t('nav.categories') },
+      { to: '/dashboard', label: t('nav.dashboard'), end: true },
+      { to: '/subscriptions', label: t('nav.packs') },
+    ],
+    menu: [
+      { to: '/dashboard#saved', label: t('nav.savedProperties'), icon: Bookmark },
+      { to: '/dashboard#visits', label: t('nav.visitRequests'), icon: CalendarCheck },
+      { to: '/complaints', label: t('nav.complaints'), icon: Flag },
+    ],
+  };
 }
 
-function AccountMenu({ user, onSignOut }) {
+function AccountMenu({ user, items, onSignOut }) {
   const [open, setOpen] = useState(false);
   const ref = useRef(null);
+  const { t } = useI18n();
 
   useEffect(() => {
     if (!open) return undefined;
@@ -112,7 +151,7 @@ function AccountMenu({ user, onSignOut }) {
     'flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-sm font-medium transition-colors duration-150 hover:bg-secondary focus-visible:bg-secondary focus-visible:outline-none';
 
   return (
-    <div ref={ref} className="relative ml-2">
+    <div ref={ref} className="relative ml-1">
       <button
         type="button"
         className={cn(
@@ -121,11 +160,11 @@ function AccountMenu({ user, onSignOut }) {
         )}
         aria-haspopup="menu"
         aria-expanded={open}
-        aria-label="Account menu"
+        aria-label={t('nav.accountMenu')}
         onClick={() => setOpen((v) => !v)}
       >
         <UserAvatar user={user} />
-        <span>Account</span>
+        <span>{t('nav.account')}</span>
         <ChevronDown
           className={cn(
             'size-4 text-muted-foreground transition-transform duration-200',
@@ -137,7 +176,7 @@ function AccountMenu({ user, onSignOut }) {
       {open && (
         <div
           role="menu"
-          aria-label="Account"
+          aria-label={t('nav.account')}
           className="absolute right-0 z-50 mt-2 w-64 origin-top-right animate-in rounded-2xl border bg-popover p-1.5 shadow-lift duration-150 fade-in zoom-in-95"
         >
           <div className="flex items-center gap-3 border-b px-3 pt-2 pb-3">
@@ -148,14 +187,32 @@ function AccountMenu({ user, onSignOut }) {
             </div>
           </div>
           <div className="grid gap-0.5 pt-1.5">
+            {items.map(({ to, label, icon: Icon }) => (
+              <Link
+                key={to}
+                to={to}
+                role="menuitem"
+                onClick={() => {
+                  setOpen(false);
+                  scrollToLinkHash(to);
+                }}
+                className={itemClass}
+              >
+                <Icon className="size-4 text-muted-foreground" aria-hidden /> {label}
+              </Link>
+            ))}
             <Link
               to="/account"
               role="menuitem"
               onClick={() => setOpen(false)}
               className={itemClass}
             >
-              <User className="size-4 text-muted-foreground" aria-hidden /> My Account
+              <User className="size-4 text-muted-foreground" aria-hidden /> {t('nav.myAccount')}
             </Link>
+          </div>
+          <div className="flex items-center justify-between gap-2 border-t px-3 py-2 lg:hidden">
+            <span className="text-xs text-muted-foreground">{t('lang.switchTo')}</span>
+            <LanguageToggle />
           </div>
           <div className="mt-1.5 border-t pt-1.5">
             <button
@@ -167,7 +224,7 @@ function AccountMenu({ user, onSignOut }) {
               }}
               className={cn(itemClass, 'text-destructive hover:bg-destructive/5')}
             >
-              <LogOut className="size-4" aria-hidden /> Sign Out
+              <LogOut className="size-4" aria-hidden /> {t('common.signOut')}
             </button>
           </div>
         </div>
@@ -190,8 +247,9 @@ function useScrolled(offset = 4) {
 
 export function AppLayout() {
   const { isAuthenticated, user, logout } = useAuth();
+  const { t } = useI18n();
   const navigate = useNavigate();
-  const links = useNavLinks();
+  const { bar, menu } = useNavLinks();
   const [menuOpen, setMenuOpen] = useState(false);
   const scrolled = useScrolled();
 
@@ -211,6 +269,7 @@ export function AppLayout() {
 
   return (
     <div className="flex min-h-screen flex-col">
+      <RouteMeta />
       <header
         className={cn(
           'sticky top-0 z-40 border-b bg-background/90 backdrop-blur-md transition-[box-shadow,border-color] duration-200 supports-[backdrop-filter]:bg-background/75',
@@ -222,7 +281,7 @@ export function AppLayout() {
             to={isAuthenticated ? homePathFor(user) : '/'}
             className="flex min-w-0 items-center gap-2.5 rounded-lg"
             onClick={() => setMenuOpen(false)}
-            aria-label="ToLetBD home"
+            aria-label={t('nav.home')}
           >
             <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-primary text-primary-foreground shadow-soft">
               <Building2 className="size-5" aria-hidden />
@@ -234,15 +293,16 @@ export function AppLayout() {
 
           {isAuthenticated ? (
             <>
-              {/* Tablet and desktop: links in the bar + top-right Account dropdown */}
+              {/* Tablet and desktop: core links in the bar, the rest in the Account dropdown */}
               <nav className="hidden items-center gap-1 md:flex" aria-label="Main">
-                {links.map((l) => (
+                {bar.map((l) => (
                   <NavLink key={l.to} to={l.to} end={l.end} className={navClass}>
                     {l.label}
                   </NavLink>
                 ))}
+                <LanguageToggle className="ml-1 hidden lg:flex" />
                 <NotificationBell className="ml-1" />
-                <AccountMenu user={user} onSignOut={signOut} />
+                <AccountMenu user={user} items={menu} onSignOut={signOut} />
               </nav>
               {/* Phone: bell + menu button */}
               <div className="flex items-center gap-1 md:hidden">
@@ -250,7 +310,7 @@ export function AppLayout() {
                 <Button
                   variant="ghost"
                   size="icon"
-                  aria-label={menuOpen ? 'Close menu' : 'Open menu'}
+                  aria-label={menuOpen ? t('nav.closeMenu') : t('nav.openMenu')}
                   aria-expanded={menuOpen}
                   aria-controls="mobile-menu"
                   onClick={() => setMenuOpen((o) => !o)}
@@ -262,19 +322,20 @@ export function AppLayout() {
           ) : (
             <nav className="flex shrink-0 items-center gap-1" aria-label="Main">
               <NavLink to="/listings" className={(s) => cn(navClass(s), 'hidden sm:block')}>
-                Browse
+                {t('nav.browse')}
               </NavLink>
               <NavLink to="/categories" className={(s) => cn(navClass(s), 'hidden sm:block')}>
-                Categories
+                {t('nav.categories')}
               </NavLink>
               <NavLink to="/subscriptions" className={(s) => cn(navClass(s), 'hidden md:block')}>
-                Packs
+                {t('nav.packs')}
               </NavLink>
-              <Button variant="ghost" size="sm" asChild className="ml-1">
-                <Link to="/login">Sign in</Link>
+              <LanguageToggle className="mx-1" />
+              <Button variant="ghost" size="sm" asChild className="hidden min-[420px]:inline-flex">
+                <Link to="/login">{t('common.signIn')}</Link>
               </Button>
               <Button size="sm" asChild>
-                <Link to="/register">Register</Link>
+                <Link to="/register">{t('common.register')}</Link>
               </Button>
             </nav>
           )}
@@ -288,31 +349,38 @@ export function AppLayout() {
           >
             <div className="mb-1 flex items-center gap-3 rounded-xl bg-secondary/60 px-3 py-2.5">
               <UserAvatar user={user} className="size-10 text-sm" />
-              <div className="min-w-0">
+              <div className="min-w-0 flex-1">
                 <p className="truncate text-sm font-semibold">{user?.name}</p>
-                <p className="truncate text-xs text-muted-foreground">Signed in</p>
+                <p className="truncate text-xs text-muted-foreground">{t('nav.signedIn')}</p>
               </div>
             </div>
-            {links.map((l) => (
+            {[...bar, ...menu].map((l) => (
               <NavLink
                 key={l.to}
                 to={l.to}
                 end={l.end}
                 className={mobileNavClass}
-                onClick={() => setMenuOpen(false)}
+                onClick={() => {
+                  setMenuOpen(false);
+                  scrollToLinkHash(l.to);
+                }}
               >
                 {l.label}
               </NavLink>
             ))}
             <NavLink to="/account" className={mobileNavClass} onClick={() => setMenuOpen(false)}>
-              My Account
+              {t('nav.myAccount')}
             </NavLink>
+            <div className="flex items-center justify-between gap-2 px-3 py-3">
+              <span className="text-sm text-muted-foreground">{t('lang.switchTo')}</span>
+              <LanguageToggle />
+            </div>
             <button
               type="button"
               onClick={signOut}
               className="mt-1 flex w-full items-center gap-2 rounded-lg border-t px-3 py-3 text-left text-base font-medium text-destructive transition-colors duration-150 hover:bg-destructive/5"
             >
-              <LogOut className="size-4" aria-hidden /> Sign Out
+              <LogOut className="size-4" aria-hidden /> {t('common.signOut')}
             </button>
           </nav>
         )}

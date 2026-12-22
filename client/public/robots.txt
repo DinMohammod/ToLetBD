@@ -1,0 +1,21 @@
+# ToLetBD: public pages and listings may be crawled; private areas may not.
+User-agent: *
+Allow: /
+Disallow: /admin
+Disallow: /owner
+Disallow: /dashboard
+Disallow: /account
+Disallow: /notifications
+Disallow: /complaints
+Disallow: /payments
+Disallow: /login
+Disallow: /register
+Disallow: /verify-email
+Disallow: /verify-phone
+Disallow: /forgot-password
+Disallow: /reset-password
+Disallow: /two-factor
+Disallow: /api/
+
+# Change the domain if the site is served from another address.
+Sitemap: https://toletbd.com/sitemap.xml

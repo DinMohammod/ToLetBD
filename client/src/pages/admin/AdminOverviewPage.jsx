@@ -14,17 +14,9 @@ import { Alert } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { StatCard } from '@/components/ui/dashboard';
 import { api } from '@/lib/api';
-import { formatBdt } from '@/lib/pricing';
 import { AdminNav } from './AdminNav';
 import { EmptyState, LoadingState, PageHeader } from '@/components/ui/feedback';
-
-const formatTime = (iso) =>
-  new Date(iso).toLocaleString('en-GB', {
-    day: 'numeric',
-    month: 'short',
-    hour: '2-digit',
-    minute: '2-digit',
-  });
+import { formatDateTime, formatPrice } from '@/lib/formatters';
 
 const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
 
@@ -100,7 +92,7 @@ export default function AdminOverviewPage() {
               label="Total revenue"
               icon={Wallet}
               tone="success"
-              value={formatBdt(data.revenue.totalRevenueBdt)}
+              value={formatPrice(data.revenue.totalRevenueBdt)}
               hint={`${data.revenue.paidPayments} paid payments`}
             />
             <StatCard
@@ -170,7 +162,7 @@ export default function AdminOverviewPage() {
                       )}
                     </div>
                     <span className="text-xs text-muted-foreground">
-                      {formatTime(entry.createdAt)}
+                      {formatDateTime(entry.createdAt, { year: false })}
                     </span>
                   </li>
                 ))}

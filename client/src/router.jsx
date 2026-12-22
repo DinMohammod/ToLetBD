@@ -59,81 +59,267 @@ export const router = createBrowserRouter([
   {
     element: <AppLayout />,
     children: [
-      { path: 'categories', element: page(CategoriesPage) },
-      { path: 'categories/:key', element: page(SubcategoryPage) },
-      { path: 'listings', element: page(ListingsPage) },
-      { path: 'listings/:id', element: page(ListingDetailPage) },
-      { path: 'help', element: page(HelpPage) },
-      { path: 'subscriptions', element: page(CategoryPacksPage) },
+      {
+        path: 'categories',
+        element: page(CategoriesPage),
+        handle: { meta: { title: 'meta.categories', description: 'meta.categoriesDescription' } },
+      },
+      {
+        path: 'categories/:key',
+        element: page(SubcategoryPage),
+        handle: { meta: { title: 'meta.categories', description: 'meta.categoriesDescription' } },
+      },
+      {
+        path: 'listings',
+        element: page(ListingsPage),
+        handle: { meta: { title: 'meta.browse', description: 'meta.browseDescription' } },
+      },
+      {
+        path: 'listings/:id',
+        element: page(ListingDetailPage),
+        handle: { meta: { title: 'meta.listingFallback', description: 'meta.browseDescription' } },
+      },
+      {
+        path: 'help',
+        element: page(HelpPage),
+        handle: { meta: { title: 'meta.help', description: 'meta.helpDescription' } },
+      },
+      {
+        path: 'subscriptions',
+        element: page(CategoryPacksPage),
+        handle: { meta: { title: 'meta.packs', description: 'meta.packsDescription' } },
+      },
       // Credit plans were replaced by category packs.
       { path: 'pricing', element: <Navigate to="/subscriptions" replace /> },
       {
         element: <GuestOnly />,
         children: [
-          { index: true, element: <HomePage /> },
-          { path: 'login', element: <LoginPage /> },
-          { path: 'admin/login', element: <LoginPage adminOnly /> },
-          { path: 'register', element: <RegisterPage /> },
-          { path: 'verify-email', element: <VerifyEmailPage /> },
-          { path: 'verify-phone', element: <VerifyPhonePage /> },
-          { path: 'forgot-password', element: <ForgotPasswordPage /> },
-          { path: 'reset-password', element: <ResetPasswordPage /> },
-          { path: 'two-factor', element: <TwoFactorPage /> },
+          { index: true, element: <HomePage />, handle: { meta: { home: true } } },
+          {
+            path: 'login',
+            element: <LoginPage />,
+            handle: { meta: { title: 'meta.login', noindex: true } },
+          },
+          {
+            path: 'admin/login',
+            element: <LoginPage adminOnly />,
+            handle: { meta: { title: 'Admin sign in', noindex: true } },
+          },
+          {
+            path: 'register',
+            element: <RegisterPage />,
+            handle: { meta: { title: 'meta.register', noindex: true } },
+          },
+          {
+            path: 'verify-email',
+            element: <VerifyEmailPage />,
+            handle: { meta: { title: 'meta.verifyEmail', noindex: true } },
+          },
+          {
+            path: 'verify-phone',
+            element: <VerifyPhonePage />,
+            handle: { meta: { title: 'Verify your phone', noindex: true } },
+          },
+          {
+            path: 'forgot-password',
+            element: <ForgotPasswordPage />,
+            handle: { meta: { title: 'meta.forgotPassword', noindex: true } },
+          },
+          {
+            path: 'reset-password',
+            element: <ResetPasswordPage />,
+            handle: { meta: { title: 'meta.forgotPassword', noindex: true } },
+          },
+          {
+            path: 'two-factor',
+            element: <TwoFactorPage />,
+            handle: { meta: { title: 'Two-factor sign in', noindex: true } },
+          },
         ],
       },
       {
         element: <RequireAuth />,
         children: [
-          { path: 'dashboard', element: page(SeekerDashboardPage) },
-          { path: 'account', element: page(UserDashboardPage) },
-          { path: 'notifications', element: page(NotificationsPage) },
+          {
+            path: 'dashboard',
+            element: page(SeekerDashboardPage),
+            handle: { meta: { title: 'meta.dashboard', noindex: true } },
+          },
+          {
+            path: 'account',
+            element: page(UserDashboardPage),
+            handle: { meta: { title: 'meta.account', noindex: true } },
+          },
+          {
+            path: 'notifications',
+            element: page(NotificationsPage),
+            handle: { meta: { title: 'meta.notifications', noindex: true } },
+          },
           {
             // Admins review complaints at /admin/complaints; they never file them.
             element: <NotAdmin redirectTo="/admin/complaints" />,
-            children: [{ path: 'complaints', element: page(ComplaintsPage) }],
+            children: [
+              {
+                path: 'complaints',
+                element: page(ComplaintsPage),
+                handle: { meta: { title: 'meta.complaints', noindex: true } },
+              },
+            ],
           },
-          { path: 'payments/mock/:tranId', element: page(MockCheckoutPage) },
+          {
+            path: 'payments/mock/:tranId',
+            element: page(MockCheckoutPage),
+            handle: { meta: { title: 'Payment', noindex: true } },
+          },
         ],
       },
       {
         element: <RequireAuth roles={['owner', 'agent']} />,
         children: [
-          { path: 'owner', element: page(OwnerDashboardPage) },
-          { path: 'owner/visits', element: page(OwnerVisitsPage) },
-          { path: 'owner/subscription', element: page(OwnerSubscriptionPage) },
-          { path: 'owner/verification', element: page(OwnerVerificationPage) },
-          { path: 'owner/analytics', element: page(OwnerAnalyticsPage) },
-          { path: 'owner/forms', element: page(OwnerFormsPage) },
-          { path: 'owner/listings', element: page(MyListingsPage) },
-          { path: 'owner/listings/new', element: page(NewListingPage) },
-          { path: 'owner/listings/:id/edit', element: page(ListingEditorPage) },
-          { path: 'owner/forms/:key', element: page(FormPreviewPage) },
+          {
+            path: 'owner',
+            element: page(OwnerDashboardPage),
+            handle: { meta: { title: 'meta.owner', noindex: true } },
+          },
+          {
+            path: 'owner/visits',
+            element: page(OwnerVisitsPage),
+            handle: { meta: { title: 'meta.ownerVisits', noindex: true } },
+          },
+          {
+            path: 'owner/subscription',
+            element: page(OwnerSubscriptionPage),
+            handle: { meta: { title: 'meta.ownerPlan', noindex: true } },
+          },
+          {
+            path: 'owner/verification',
+            element: page(OwnerVerificationPage),
+            handle: { meta: { title: 'Owner verification', noindex: true } },
+          },
+          {
+            path: 'owner/analytics',
+            element: page(OwnerAnalyticsPage),
+            handle: { meta: { title: 'Listing analytics', noindex: true } },
+          },
+          {
+            path: 'owner/forms',
+            element: page(OwnerFormsPage),
+            handle: { meta: { title: 'Listing forms', noindex: true } },
+          },
+          {
+            path: 'owner/listings',
+            element: page(MyListingsPage),
+            handle: { meta: { title: 'meta.ownerListings', noindex: true } },
+          },
+          {
+            path: 'owner/listings/new',
+            element: page(NewListingPage),
+            handle: { meta: { title: 'New listing', noindex: true } },
+          },
+          {
+            path: 'owner/listings/:id/edit',
+            element: page(ListingEditorPage),
+            handle: { meta: { title: 'Edit listing', noindex: true } },
+          },
+          {
+            path: 'owner/forms/:key',
+            element: page(FormPreviewPage),
+            handle: { meta: { title: 'Listing form preview', noindex: true } },
+          },
         ],
       },
       {
         element: <RequireAuth roles={['admin']} />,
         children: [
-          { path: 'admin', element: page(AdminOverviewPage) },
-          { path: 'admin/users', element: page(AdminUsersPage) },
-          { path: 'admin/audit', element: page(AdminAuditPage) },
-          { path: 'admin/catalog', element: page(AdminCatalogPage) },
-          { path: 'admin/listings', element: page(AdminListingsPage) },
-          { path: 'admin/listings/:id', element: page(AdminListingReviewPage) },
-          { path: 'admin/locations', element: page(AdminLocationsPage) },
-          { path: 'admin/pricing', element: page(AdminPricingPage) },
-          { path: 'admin/complaints', element: page(AdminComplaintsPage) },
-          { path: 'admin/owners', element: page(AdminOwnersPage) },
-          { path: 'admin/revenue', element: page(AdminRevenuePage) },
-          { path: 'admin/subscriptions', element: page(AdminSubscriptionsPage) },
-          { path: 'admin/owner-subscriptions', element: page(AdminOwnerSubscriptionsPage) },
+          {
+            path: 'admin',
+            element: page(AdminOverviewPage),
+            handle: { meta: { title: 'Admin overview', noindex: true } },
+          },
+          {
+            path: 'admin/users',
+            element: page(AdminUsersPage),
+            handle: { meta: { title: 'Admin · Users', noindex: true } },
+          },
+          {
+            path: 'admin/audit',
+            element: page(AdminAuditPage),
+            handle: { meta: { title: 'Admin · Audit log', noindex: true } },
+          },
+          {
+            path: 'admin/catalog',
+            element: page(AdminCatalogPage),
+            handle: { meta: { title: 'Admin · Catalog', noindex: true } },
+          },
+          {
+            path: 'admin/listings',
+            element: page(AdminListingsPage),
+            handle: { meta: { title: 'Admin · Listing reviews', noindex: true } },
+          },
+          {
+            path: 'admin/listings/:id',
+            element: page(AdminListingReviewPage),
+            handle: { meta: { title: 'Admin · Review listing', noindex: true } },
+          },
+          {
+            path: 'admin/locations',
+            element: page(AdminLocationsPage),
+            handle: { meta: { title: 'Admin · Locations', noindex: true } },
+          },
+          {
+            path: 'admin/pricing',
+            element: page(AdminPricingPage),
+            handle: { meta: { title: 'Admin · Pricing', noindex: true } },
+          },
+          {
+            path: 'admin/complaints',
+            element: page(AdminComplaintsPage),
+            handle: { meta: { title: 'Admin · Complaints', noindex: true } },
+          },
+          {
+            path: 'admin/owners',
+            element: page(AdminOwnersPage),
+            handle: { meta: { title: 'Admin · Owners', noindex: true } },
+          },
+          {
+            path: 'admin/revenue',
+            element: page(AdminRevenuePage),
+            handle: { meta: { title: 'Admin · Revenue', noindex: true } },
+          },
+          {
+            path: 'admin/subscriptions',
+            element: page(AdminSubscriptionsPage),
+            handle: { meta: { title: 'Admin · Category packs', noindex: true } },
+          },
+          {
+            path: 'admin/owner-subscriptions',
+            element: page(AdminOwnerSubscriptionsPage),
+            handle: { meta: { title: 'Admin · Owner plans', noindex: true } },
+          },
           // Old address of the complaints page.
           { path: 'admin/trust', element: <Navigate to="/admin/complaints" replace /> },
-          { path: 'admin/verifications', element: page(AdminVerificationsPage) },
-          { path: 'admin/catalog/:key', element: page(AdminFormEditorPage) },
+          {
+            path: 'admin/verifications',
+            element: page(AdminVerificationsPage),
+            handle: { meta: { title: 'Admin · Verifications', noindex: true } },
+          },
+          {
+            path: 'admin/catalog/:key',
+            element: page(AdminFormEditorPage),
+            handle: { meta: { title: 'Admin · Listing form', noindex: true } },
+          },
         ],
       },
-      { path: 'forbidden', element: <ForbiddenPage /> },
-      { path: '*', element: <NotFoundPage /> },
+      {
+        path: 'forbidden',
+        element: <ForbiddenPage />,
+        handle: { meta: { title: 'Access denied', noindex: true } },
+      },
+      {
+        path: '*',
+        element: <NotFoundPage />,
+        handle: { meta: { title: 'meta.notFound', noindex: true } },
+      },
     ],
   },
 ]);

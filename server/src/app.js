@@ -20,6 +20,7 @@ import { paymentsRouter } from './modules/payments/payment.routes.js';
 import { ownerVisitsRouter, visitsRouter } from './modules/visits/visit.routes.js';
 import { ownerNotificationsRouter } from './modules/notifications/notification.routes.js';
 import { notificationsRouter } from './modules/notifications/inbox.routes.js';
+import { sitemapRouter } from './modules/seo/sitemap.routes.js';
 import { complaintsRouter, ownerVerificationsRouter } from './modules/trust/trust.routes.js';
 import { bookmarksRouter } from './modules/bookmarks/bookmark.routes.js';
 import { ownerAnalyticsRouter } from './modules/analytics/analytics.routes.js';
@@ -115,6 +116,7 @@ export function createApp({ rateLimits = true } = {}) {
   api.use('/admin', adminRouter);
 
   app.use('/api/v1', api);
+  app.use('/sitemap.xml', sitemapRouter);
   app.use(notFoundHandler);
   app.use(errorHandler);
   return app;

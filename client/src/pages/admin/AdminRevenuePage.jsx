@@ -29,6 +29,7 @@ import { useToast } from '@/components/ui/toastContext';
 import { api } from '@/lib/api';
 import { cn } from '@/lib/utils';
 import { AdminNav } from './AdminNav';
+import { formatDateTime, formatNumber } from '@/lib/formatters';
 
 const PERIODS = [
   { key: 'daily', label: 'Daily', window: 'last 30 days', previous: 'previous 30 days' },
@@ -42,15 +43,6 @@ const SOURCE_PILLS = [
   { key: 'owner_subscription', label: 'Owner Plans' },
   { key: 'featured_addon', label: 'Featured Ads' },
 ];
-
-const fmtDateTime = (d) =>
-  new Date(d).toLocaleString('en-GB', {
-    day: 'numeric',
-    month: 'short',
-    year: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-  });
 
 function Pills({ items, value, onChange, label }) {
   return (
@@ -212,7 +204,7 @@ function Ledger({ range }) {
       {error && <Alert variant="destructive">{error.message}</Alert>}
       {data && (
         <p className="text-sm text-muted-foreground" aria-live="polite">
-          {data.total.toLocaleString('en-IN')} {data.total === 1 ? 'transaction' : 'transactions'} ·{' '}
+          {formatNumber(data.total)} {data.total === 1 ? 'transaction' : 'transactions'} ·{' '}
           {taka(data.totalAmountBdt)}
         </p>
       )}
@@ -247,7 +239,7 @@ function Ledger({ range }) {
             {data?.items.map((t) => (
               <tr key={t.id} className="border-t align-top">
                 <td className="px-4 py-2.5 whitespace-nowrap text-muted-foreground">
-                  {fmtDateTime(t.paidAt)}
+                  {formatDateTime(t.paidAt)}
                 </td>
                 <td className="px-4 py-2.5 font-mono text-xs">{t.tranId}</td>
                 <td className="px-4 py-2.5">
@@ -446,7 +438,7 @@ export default function AdminRevenuePage() {
         />
         <StatCard
           label="Paid transactions"
-          value={s ? s.transactions.toLocaleString('en-IN') : undefined}
+          value={s ? formatNumber(s.transactions) : undefined}
           hint={s && <Change value={s.change.transactions} previous={previousLabel} />}
           icon={Receipt}
           tone="muted"

@@ -893,7 +893,7 @@ async function subcategoryMap(rows) {
 }
 
 /** Subcategories whose type and category are both switched on. */
-async function visibleSubcategoryKeys() {
+export async function visibleSubcategoryKeys() {
   const cats = await Category.find({ active: true }).select('key').lean();
   const subs = await Subcategory.find({ active: true, categoryKey: inList(cats.map((c) => c.key)) })
     .select('key')

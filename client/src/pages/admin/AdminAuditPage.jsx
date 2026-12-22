@@ -7,15 +7,7 @@ import { Input } from '@/components/ui/input';
 import { api } from '@/lib/api';
 import { AdminNav } from './AdminNav';
 import { LoadingState } from '@/components/ui/feedback';
-
-const formatTime = (iso) =>
-  new Date(iso).toLocaleString('en-GB', {
-    day: 'numeric',
-    month: 'short',
-    year: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-  });
+import { formatDateTime } from '@/lib/formatters';
 
 const shortId = (id) => (id ? String(id).slice(-6) : '');
 
@@ -91,7 +83,7 @@ export default function AdminAuditPage() {
               <Badge variant="secondary">{entry.action}</Badge>
             </div>
             <p className="text-xs text-muted-foreground">
-              {formatTime(entry.createdAt)}
+              {formatDateTime(entry.createdAt)}
               {entry.targetType
                 ? ` · ${entry.targetType}${entry.targetId ? ` #${shortId(entry.targetId)}` : ''}`
                 : ''}
@@ -122,7 +114,7 @@ export default function AdminAuditPage() {
               {data.items.map((entry) => (
                 <tr key={entry._id} className="border-t">
                   <td className="px-4 py-3 whitespace-nowrap text-muted-foreground">
-                    {formatTime(entry.createdAt)}
+                    {formatDateTime(entry.createdAt)}
                   </td>
                   <td className="px-4 py-3 font-medium">{entry.actorName}</td>
                   <td className="px-4 py-3">
