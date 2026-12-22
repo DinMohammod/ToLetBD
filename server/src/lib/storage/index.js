@@ -86,25 +86,6 @@ export async function removeUserAvatar(storageKey) {
   await fs.rm(path.join(getEnv().UPLOAD_DIR, 'avatars', `${storageKey}.webp`), { force: true });
 }
 
-/** Saves an optional complaint screenshot attachment (max 1600px WebP, metadata stripped). */
-export async function saveComplaintAttachment(buffer) {
-  let out;
-  try {
-    out = await sharp(buffer, { limitInputPixels: 25_000_000, failOn: 'error' })
-      .rotate()
-      .resize({ width: 1600, height: 1600, fit: 'inside', withoutEnlargement: true })
-      .webp({ quality: 80 })
-      .toBuffer();
-  } catch {
-    throw badRequest('This file is not a photo we can read. Use a JPG, PNG or WebP image.');
-  }
-  const storageKey = crypto.randomBytes(16).toString('hex');
-  const dir = path.join(getEnv().UPLOAD_DIR, 'complaints');
-  await fs.mkdir(dir, { recursive: true });
-  await fs.writeFile(path.join(dir, `${storageKey}.webp`), out, { flag: 'wx' });
-  return { storageKey, url: `${MEDIA_URL_PREFIX}/complaints/${storageKey}.webp` };
-}
-
 // ---------------------------------------------------------------- private documents
 
 const PRIVATE_KEY_RX = /^[a-f0-9]{32}$/;

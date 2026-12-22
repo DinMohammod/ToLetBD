@@ -5,6 +5,7 @@ import { AUDIT_ACTIONS, audit } from '../audit/audit.service.js';
 import { Listing } from '../listings/listing.model.js';
 import { User } from '../users/user.model.js';
 import { Complaint, UserWarning } from './trust.model.js';
+import { loadComplaintAttachment } from './trust.service.js';
 
 const inList = (values) => mongoose.trusted({ $in: values });
 const oid = (id) => (mongoose.isValidObjectId(id) ? new mongoose.Types.ObjectId(String(id)) : null);
@@ -90,7 +91,7 @@ function rowView(c, { listings, users }) {
           availability: l?.availability ?? null,
         }
       : null,
-    hasAttachment: Boolean(c.attachmentUrl),
+    hasAttachment: Boolean(c.attachmentStorageKey || c.attachmentUrl),
     createdAt: c.createdAt,
     updatedAt: c.updatedAt,
   };
@@ -118,6 +119,7 @@ export async function listForReview({ status, reason, reporterRole, q, page, lim
 
   const [rows, total, stats] = await Promise.all([
     Complaint.find(filter)
+      .select('+attachmentStorageKey')
       .sort({ createdAt: -1 })
       .skip((page - 1) * limit)
       .limit(limit)
@@ -131,7 +133,7 @@ export async function listForReview({ status, reason, reporterRole, q, page, lim
 
 export async function getForReview(id) {
   const _id = oid(id);
-  const c = _id && (await Complaint.findById(_id).lean());
+  const c = _id && (await Complaint.findById(_id).select('+attachmentStorageKey').lean());
   if (!c) throw notFound('Complaint not found');
   const maps = await peopleAndListings([c]);
   const adminIds = [
@@ -154,7 +156,6 @@ export async function getForReview(id) {
   return {
     ...row,
     details: c.details,
-    attachmentUrl: c.attachmentUrl || null,
     resolutionNote: c.resolutionNote || '',
     resolvedAt: c.resolvedAt ?? null,
     resolvedBy: c.resolvedBy ? adminName(c.resolvedBy) : null,
@@ -246,4 +247,17 @@ export async function reviewComplaint(
     },
   });
   return getForReview(c._id);
+}
+
+/** Admin view of a complaint screenshot. Every view is recorded in the audit log. */
+export async function getAttachmentForAdmin(id, req) {
+  const { bytes, complaint } = await loadComplaintAttachment(id);
+  await audit(req, {
+    actorId: req.user._id,
+    action: AUDIT_ACTIONS.COMPLAINT_ATTACHMENT_VIEWED,
+    targetType: 'complaint',
+    targetId: complaint._id,
+    meta: { reporterId: complaint.reporter.toString() },
+  });
+  return bytes;
 }

@@ -57,6 +57,22 @@ function rejectAdmins(req, _res, next) {
   next();
 }
 
+/** The reporter's own screenshot, decrypted; anyone else gets 404. */
+complaintsRouter.get(
+  '/:id/attachment',
+  validate({ params: z.object({ id: z.string().regex(/^[a-f0-9]{24}$/, 'Not found') }) }),
+  async (req, res) => {
+    const { bytes } = await svc.loadComplaintAttachment(req.validated.params.id, {
+      reporterId: req.user._id,
+    });
+    res.set('Content-Type', 'image/webp');
+    res.set('Content-Disposition', 'inline');
+    res.set('Cache-Control', 'private, no-store');
+    res.set('X-Content-Type-Options', 'nosniff');
+    res.send(bytes);
+  },
+);
+
 complaintsRouter.get('/my', async (req, res) => {
   res.set('Cache-Control', 'no-store');
   res.json({ items: await svc.listMyComplaints(req.user) });

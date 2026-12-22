@@ -8,7 +8,7 @@ import {
   VERIFICATION_TARGET,
 } from '@pp/shared';
 import { badRequest, conflict, notFound } from '../../lib/errors.js';
-import { saveComplaintAttachment } from '../../lib/storage/index.js';
+import { readPrivateDocument, savePrivateDocument } from '../../lib/storage/index.js';
 import { AUDIT_ACTIONS, audit } from '../audit/audit.service.js';
 import { Category, Subcategory } from '../catalog/catalog.model.js';
 import { Listing } from '../listings/listing.model.js';
@@ -100,7 +100,8 @@ function formatComplaint(c, { listingMap, userMap, includePeople = false }) {
     reason: c.reason,
     subject: c.subject || '',
     details: c.details,
-    attachmentUrl: c.attachmentUrl || null,
+    // Never a file address: the screenshot is fetched through an endpoint that checks who asks.
+    hasAttachment: Boolean(c.attachmentStorageKey || c.attachmentUrl),
     status: c.status,
     resolutionNote: c.resolutionNote ?? '',
     resolvedAt: c.resolvedAt ?? null,
@@ -308,7 +309,8 @@ export async function fileGeneralComplaint(
     if (!listing) throw notFound('Listing not found');
   }
 
-  const attachment = fileBuffer ? await saveComplaintAttachment(fileBuffer) : null;
+  // Encrypted in private storage, like NID photos: screenshots often show numbers or receipts.
+  const attachmentKey = fileBuffer ? await savePrivateDocument(fileBuffer) : null;
   const reporterRole = roleForReporter(user);
 
   const doc = await Complaint.create({
@@ -319,8 +321,8 @@ export async function fileGeneralComplaint(
     reason,
     subject,
     details,
-    attachmentUrl: attachment ? attachment.url : null,
-    attachmentStorageKey: attachment ? attachment.storageKey : null,
+    attachmentUrl: null,
+    attachmentStorageKey: attachmentKey,
     status: COMPLAINT_STATUS.OPEN,
   });
 
@@ -337,8 +339,28 @@ export async function fileGeneralComplaint(
   });
 }
 
+/**
+ * The decrypted screenshot of one complaint, or 404. reporterId limits it to that user's own
+ * complaint (anyone else gets the same 404, so it doesn't reveal the complaint exists). Screenshots
+ * from before private storage (a public attachmentUrl) are no longer served.
+ */
+export async function loadComplaintAttachment(id, { reporterId } = {}) {
+  const _id = oid(id);
+  const c =
+    _id &&
+    (await Complaint.findOne({ _id, ...(reporterId ? { reporter: reporterId } : {}) })
+      .select('+attachmentStorageKey attachmentUrl reporter listing')
+      .lean());
+  if (!c || !c.attachmentStorageKey) throw notFound('No attachment');
+  if (c.attachmentUrl) throw notFound('This attachment is no longer available');
+  const bytes = await readPrivateDocument(c.attachmentStorageKey);
+  if (!bytes) throw notFound('This attachment is no longer available');
+  return { bytes, complaint: c };
+}
+
 export async function listMyComplaints(user) {
   const rows = await Complaint.find({ reporter: user._id })
+    .select('+attachmentStorageKey')
     .sort({ createdAt: -1 })
     .limit(100)
     .lean();
@@ -358,7 +380,11 @@ export async function listAdminComplaints({ status, reason, reporterRole } = {})
   if (status) filter.status = status;
   if (reason) filter.reason = reason;
   if (reporterRole) filter.reporterRole = reporterRole;
-  const rows = await Complaint.find(filter).sort({ createdAt: -1 }).limit(100).lean();
+  const rows = await Complaint.find(filter)
+    .select('+attachmentStorageKey')
+    .sort({ createdAt: -1 })
+    .limit(100)
+    .lean();
   if (!rows.length) return [];
 
   const listingIds = rows.filter((r) => r.listing).map((r) => r.listing);

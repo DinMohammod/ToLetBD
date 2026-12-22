@@ -66,6 +66,11 @@ export function createApp({ rateLimits = true } = {}) {
       },
     }),
   );
+  // Complaint screenshots are private (served only through checked endpoints). Old public files
+  // under this path, if any remain, are never served.
+  app.use(`${MEDIA_URL_PREFIX}/complaints`, (_req, res) =>
+    res.status(404).json({ error: { code: 'NOT_FOUND', message: 'Not found' } }),
+  );
   // Listing photos (local storage driver). Files are re-encoded on upload and named randomly.
   app.use(
     MEDIA_URL_PREFIX,

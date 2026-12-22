@@ -13,6 +13,7 @@ import { Label } from '@/components/ui/label';
 import { NativeSelect } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
 import { api } from '@/lib/api';
+import { ComplaintAttachment } from '@/components/trust/ComplaintAttachment';
 
 const STATUS_BADGE = {
   open: 'danger',
@@ -254,15 +255,12 @@ export default function ComplaintsPage() {
                   </Badge>
                 </div>
                 <p className="text-muted-foreground">{c.details}</p>
-                {c.attachmentUrl && (
-                  <a
-                    href={c.attachmentUrl}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="inline-flex w-fit items-center gap-1 text-xs font-medium text-primary hover:underline"
-                  >
-                    <Paperclip className="size-3.5" aria-hidden /> View attachment
-                  </a>
+                {c.hasAttachment && (
+                  <ComplaintAttachment
+                    path={`/complaints/${c.id}/attachment`}
+                    label="Attachment"
+                    loadOnClick
+                  />
                 )}
                 {c.resolutionNote && (
                   <p className="rounded-lg border bg-muted/30 p-2.5 text-xs">

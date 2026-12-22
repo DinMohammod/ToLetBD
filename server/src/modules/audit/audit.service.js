@@ -63,6 +63,7 @@ export const AUDIT_ACTIONS = Object.freeze({
   VERIFICATION_SUBMITTED: 'verification.submitted',
   VERIFICATION_REVIEWED: 'verification.reviewed',
   VERIFICATION_DOCUMENT_VIEWED: 'verification.document_viewed',
+  COMPLAINT_ATTACHMENT_VIEWED: 'complaint.attachment_viewed',
   REVIEW_CREATED: 'review.created',
   REVIEW_DELETED: 'review.deleted',
   LISTING_NAMEPLATE_UPDATED: 'listing.nameplate_updated',

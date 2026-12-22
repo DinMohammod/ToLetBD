@@ -35,6 +35,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/components/ui/toastContext';
 import { ApiError, api } from '@/lib/api';
 import { cn } from '@/lib/utils';
+import { ComplaintAttachment } from '@/components/trust/ComplaintAttachment';
 import { AdminNav } from './AdminNav';
 
 const STATUS_BADGE = {
@@ -317,22 +318,12 @@ function ReviewPanel({ id, onClose }) {
             <p className="rounded-xl bg-secondary/50 p-3 text-sm leading-relaxed whitespace-pre-line">
               {c.details}
             </p>
-            {c.attachmentUrl && (
-              <a
-                href={c.attachmentUrl}
-                target="_blank"
-                rel="noreferrer"
-                className="grid gap-1.5 text-sm"
-              >
-                <span className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
-                  <Paperclip className="size-3.5" aria-hidden /> Evidence (opens full size)
-                </span>
-                <img
-                  src={c.attachmentUrl}
-                  alt="Evidence attached by the reporter"
-                  className="max-h-72 w-full rounded-xl border bg-muted object-contain"
-                />
-              </a>
+            {c.hasAttachment && (
+              <ComplaintAttachment
+                key={c.id}
+                path={`/admin/complaints/${c.id}/attachment`}
+                label="Evidence"
+              />
             )}
           </section>
 

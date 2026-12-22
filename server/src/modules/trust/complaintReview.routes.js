@@ -24,6 +24,15 @@ adminComplaintsRouter.get(
   },
 );
 
+adminComplaintsRouter.get('/:id/attachment', validate({ params: idParams }), async (req, res) => {
+  const bytes = await svc.getAttachmentForAdmin(req.validated.params.id, req);
+  res.set('Content-Type', 'image/webp');
+  res.set('Content-Disposition', 'inline');
+  res.set('Cache-Control', 'private, no-store');
+  res.set('X-Content-Type-Options', 'nosniff');
+  res.send(bytes);
+});
+
 adminComplaintsRouter.get('/:id', validate({ params: idParams }), async (req, res) => {
   res.json({ complaint: await svc.getForReview(req.validated.params.id) });
 });
