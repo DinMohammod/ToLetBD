@@ -9,8 +9,14 @@ import { injectMeta, metaForPath } from './shareMeta.js';
  * the API and the site. Hashed build files are cached for a year; index.html is sent for every
  * other page (the app's own routing), with share-link meta for listing and category pages.
  */
-export function clientAppRouter(distDir) {
+export function clientAppRouter(distDir, { demo = false } = {}) {
   const router = Router();
+  // A test copy of the site asks crawlers to stay away entirely.
+  if (demo) {
+    router.get('/robots.txt', (_req, res) =>
+      res.type('text/plain').send('User-agent: *\nDisallow: /\n'),
+    );
+  }
   const indexPath = path.join(distDir, 'index.html');
   if (!fs.existsSync(indexPath)) {
     logger.warn({ distDir }, 'CLIENT_DIST_DIR has no index.html; the web app is not served');
@@ -39,7 +45,10 @@ export function clientAppRouter(distDir) {
     try {
       const meta = await metaForPath(req.path);
       res.set('Cache-Control', 'no-cache');
-      res.type('html').send(injectMeta(currentIndex(), meta));
+      let html = injectMeta(currentIndex(), meta);
+      if (demo)
+        html = html.replace('<head>', '<head><meta name="robots" content="noindex, nofollow">');
+      res.type('html').send(html);
     } catch (err) {
       next(err);
     }

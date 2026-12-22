@@ -1,0 +1,58 @@
+# Render Blueprint for the ToLetBD DEMO site (free plan). Not for the live site: payments here are
+# simulated (APP_ENV=staging). Values marked "sync: false" are typed into Render's dashboard when
+# the Blueprint is created; they are never stored in this file. Guide: docs/DEPLOY-DEMO.md
+services:
+  - type: web
+    name: toletbd-demo
+    runtime: node
+    plan: free
+    region: singapore
+    branch: main
+    buildCommand: npm ci --include=dev && npm run build
+    startCommand: npm run start -w server
+    healthCheckPath: /api/v1/health
+    envVars:
+      - key: NODE_VERSION
+        value: '22'
+      - key: NODE_ENV
+        value: production
+      - key: APP_ENV
+        value: staging
+      - key: CLIENT_DIST_DIR
+        value: ../client/dist
+      - key: PAYMENT_PROVIDER
+        value: mock
+      - key: SMS_PROVIDER
+        value: disabled
+      - key: STORAGE_DRIVER
+        value: cloudinary
+      - key: TOTP_ISSUER
+        value: ToLetBD Demo
+      # Random secrets, made by Render once.
+      - key: JWT_ACCESS_SECRET
+        generateValue: true
+      - key: JWT_CHALLENGE_SECRET
+        generateValue: true
+      - key: OTP_PEPPER
+        generateValue: true
+      # Typed in the dashboard (see the guide).
+      - key: MONGODB_URI
+        sync: false
+      - key: FIELD_ENCRYPTION_KEY
+        sync: false
+      - key: APP_URL
+        sync: false
+      - key: API_PUBLIC_URL
+        sync: false
+      - key: CLIENT_ORIGINS
+        sync: false
+      - key: CLOUDINARY_CLOUD_NAME
+        sync: false
+      - key: CLOUDINARY_API_KEY
+        sync: false
+      - key: CLOUDINARY_API_SECRET
+        sync: false
+      - key: BREVO_API_KEY
+        sync: false
+      - key: EMAIL_FROM
+        sync: false

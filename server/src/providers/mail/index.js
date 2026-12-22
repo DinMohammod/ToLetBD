@@ -3,7 +3,8 @@ import { getEnv } from '../../config/env.js';
 
 /**
  * Mail providers share one interface: send({ to, subject, text, html }) -> Promise<void>.
- * "resend" sends through Resend's HTTP API (production), "smtp" through Nodemailer, and "console"
+ * "resend" sends through Resend's HTTP API (production), "brevo" through Brevo's HTTP API (free
+ * plan, used by the demo site because free hosts block SMTP), "smtp" through Nodemailer, and "console"
  * prints the message in local development when no RESEND_API_KEY is set.
  */
 
@@ -60,6 +61,47 @@ const resendProvider = {
   },
 };
 
+const BREVO_URL = 'https://api.brevo.com/v3/smtp/email';
+
+/** "ToLetBD <team@example.com>" or "team@example.com" -> { name, email }. */
+export function parseSender(from) {
+  const m = /^\s*(.*?)\s*<([^>]+)>\s*$/.exec(from || '');
+  if (m) return { name: m[1].replace(/^"|"$/g, '') || undefined, email: m[2].trim() };
+  return { email: String(from || '').trim() };
+}
+
+const brevoProvider = {
+  async send({ to, subject, text, html }) {
+    const env = getEnv();
+    const res = await fetch(BREVO_URL, {
+      method: 'POST',
+      headers: {
+        'api-key': env.BREVO_API_KEY,
+        'Content-Type': 'application/json',
+        Accept: 'application/json',
+      },
+      body: JSON.stringify({
+        sender: parseSender(env.EMAIL_FROM),
+        to: [{ email: to }],
+        subject,
+        textContent: text,
+        htmlContent: html,
+      }),
+      signal: AbortSignal.timeout(RESEND_TIMEOUT_MS),
+    });
+    if (!res.ok) {
+      // Keep only the status and Brevo's error code: the body can echo the address.
+      let code = '';
+      try {
+        code = (await res.json())?.code || '';
+      } catch {
+        // ignore unreadable bodies
+      }
+      throw new Error(`Brevo rejected the email (HTTP ${res.status}${code ? `, ${code}` : ''})`);
+    }
+  },
+};
+
 const smtpProvider = {
   async send({ to, subject, text, html }) {
     const env = getEnv();
@@ -89,6 +131,8 @@ export function getMailProvider() {
   switch (getEnv().MAIL_PROVIDER) {
     case 'resend':
       return resendProvider;
+    case 'brevo':
+      return brevoProvider;
     case 'smtp':
       return smtpProvider;
     case 'console':

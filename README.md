@@ -84,14 +84,15 @@ The first `npm test` downloads a MongoDB 7.0 binary (about 600 MB) once.
 | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Where everything lives, how a request flows, key design rules  |
 | [docs/API.md](docs/API.md)                   | Every API endpoint, grouped by who uses it, linked to its code |
 | [docs/decisions.md](docs/decisions.md)       | Why things are the way they are (numbered decisions)           |
+| [docs/DEPLOY-DEMO.md](docs/DEPLOY-DEMO.md)   | Put the free demo site online (Bangla, step by step)           |
 | [CONTRIBUTING.md](CONTRIBUTING.md)           | Setting up, branches, pull requests, checks, translation rules |
 
 ## Status
 
-Working and tested in development. Before production:
+Working and tested in development. A free demo copy can be put online with [docs/DEPLOY-DEMO.md](docs/DEPLOY-DEMO.md)
+(simulated payments, `APP_ENV=staging`). Before the live site:
 
-- **Photo storage:** listing photos are stored on the server's disk, which production refuses
-  (`STORAGE_DRIVER=local`); a cloud store (Cloudinary) still has to be added.
+- **Photo storage:** set `STORAGE_DRIVER=cloudinary` and the `CLOUDINARY_*` settings (disk storage is refused).
 - **Payments:** set `PAYMENT_PROVIDER=sslcommerz` and the `SSLCOMMERZ_*` settings.
 - **Email:** set `RESEND_API_KEY` and `EMAIL_FROM` (a verified sending domain).
 - **SMS:** postponed by decision; phone numbers are kept as unverified contact numbers until a Bangladeshi SMS

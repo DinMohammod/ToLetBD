@@ -49,7 +49,25 @@ export function createApp({ rateLimits = true } = {}) {
   app.disable('x-powered-by');
   app.set('trust proxy', env.NODE_ENV === 'production' ? 1 : false);
 
-  app.use(helmet());
+  // Helmet's defaults, plus the image hosts the site shows: Cloudinary (listing photos and avatars),
+  // OpenStreetMap tiles (maps), Unsplash (photos of the demo listings) and blob: (photo previews
+  // before upload).
+  app.use(
+    helmet({
+      contentSecurityPolicy: {
+        directives: {
+          'img-src': [
+            "'self'",
+            'data:',
+            'blob:',
+            'https://res.cloudinary.com',
+            'https://tile.openstreetmap.org',
+            'https://images.unsplash.com',
+          ],
+        },
+      },
+    }),
+  );
   app.use(
     cors({
       origin: (origin, cb) => cb(null, !origin || env.CLIENT_ORIGINS.includes(origin)),
@@ -84,6 +102,13 @@ export function createApp({ rateLimits = true } = {}) {
       immutable: true,
     }),
   );
+  // A test copy of the site stays out of search results.
+  if (env.APP_ENV === 'staging') {
+    app.use((_req, res, next) => {
+      res.set('X-Robots-Tag', 'noindex, nofollow');
+      next();
+    });
+  }
   app.use(express.json({ limit: '100kb' }));
   app.use(cookieParser());
 
@@ -91,6 +116,8 @@ export function createApp({ rateLimits = true } = {}) {
   if (rateLimits) api.use(apiLimiter());
   app.locals.rateLimits = rateLimits; // read by route-level limiters (see middleware/rateLimit.js)
   api.use('/health', healthRouter);
+  // What the web app needs to know about this copy of the site (no secrets).
+  api.get('/site', (_req, res) => res.json({ demo: env.APP_ENV === 'staging' }));
   api.use('/auth', authRouter({ rateLimits }));
   api.use('/users', usersRouter);
   api.use('/catalog', catalogRouter);
@@ -118,7 +145,9 @@ export function createApp({ rateLimits = true } = {}) {
 
   app.use('/api/v1', api);
   app.use('/sitemap.xml', sitemapRouter);
-  if (env.CLIENT_DIST_DIR) app.use(clientAppRouter(env.CLIENT_DIST_DIR));
+  if (env.CLIENT_DIST_DIR) {
+    app.use(clientAppRouter(env.CLIENT_DIST_DIR, { demo: env.APP_ENV === 'staging' }));
+  }
   app.use(notFoundHandler);
   app.use(errorHandler);
   return app;

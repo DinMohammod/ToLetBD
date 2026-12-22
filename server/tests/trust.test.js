@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { getEnv } from '../src/config/env.js';
+import { PrivateDocument } from '../src/lib/storage/privateDocument.model.js';
 import { AuditLog } from '../src/modules/audit/audit.model.js';
 import { Complaint } from '../src/modules/trust/trust.model.js';
 import { ensureCatalogSeeded } from '../src/modules/catalog/catalog.service.js';
@@ -292,11 +293,9 @@ describe('complaint screenshots are private', () => {
       .select('+attachmentStorageKey attachmentUrl')
       .lean();
     expect(stored.attachmentUrl).toBeNull();
-    const file = await fs.readFile(
-      path.join(getEnv().PRIVATE_UPLOAD_DIR, `${stored.attachmentStorageKey}.enc`),
-    );
-    // Encrypted text, not a readable WebP (which would start with RIFF).
-    expect(file.subarray(0, 4).toString('latin1')).not.toBe('RIFF');
+    const doc = await PrivateDocument.findById(stored.attachmentStorageKey).lean();
+    // Encrypted text, not a readable WebP (base64 of "RIFF" is "UklGR").
+    expect(doc.data).not.toMatch(/^UklGR/);
     await expect(fs.access(path.join(getEnv().UPLOAD_DIR, 'complaints'))).rejects.toThrow();
   });
 

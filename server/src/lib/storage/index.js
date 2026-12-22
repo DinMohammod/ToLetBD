@@ -5,8 +5,12 @@ import sharp from 'sharp';
 import { getEnv } from '../../config/env.js';
 import { badRequest } from '../errors.js';
 import { decryptField, encryptField } from '../fieldCrypto.js';
+import { PrivateDocument } from './privateDocument.model.js';
 
 export const MEDIA_URL_PREFIX = '/api/v1/media';
+
+const unreadable = () =>
+  badRequest('This file is not a photo we can read. Use a JPG, PNG or WebP photo.');
 
 /**
  * Re-encodes an uploaded photo. Re-encoding drops all metadata, including the GPS position phones
@@ -27,38 +31,90 @@ async function processImage(buffer) {
       .toBuffer();
     return { full: full.data, width: full.info.width, height: full.info.height, thumb };
   } catch {
-    throw badRequest('This file is not a photo we can read. Use a JPG, PNG or WebP photo.');
+    throw unreadable();
   }
 }
 
+// ---------------------------------------------------------------- public photos
+
+/**
+ * Drivers for public images (listing photos, avatars). save(folder, name, bytes) returns the URL
+ * the app shows; remove(folder, name) deletes it. Names are random hex plus ".webp".
+ */
 const localDriver = {
-  async save(name, data) {
-    const dir = path.join(getEnv().UPLOAD_DIR, 'listings');
+  async save(folder, name, data) {
+    const dir = path.join(getEnv().UPLOAD_DIR, folder);
     await fs.mkdir(dir, { recursive: true });
     await fs.writeFile(path.join(dir, name), data, { flag: 'wx' });
-    return `${MEDIA_URL_PREFIX}/listings/${name}`;
+    return `${MEDIA_URL_PREFIX}/${folder}/${name}`;
   },
-  async remove(name) {
-    await fs.rm(path.join(getEnv().UPLOAD_DIR, 'listings', name), { force: true });
+  async remove(folder, name) {
+    await fs.rm(path.join(getEnv().UPLOAD_DIR, folder, name), { force: true });
   },
 };
 
-const driver = () => localDriver;
+/** Cloudinary's upload API, called directly (no SDK): signed requests with the API secret. */
+const cloudinaryPublicId = (folder, name) =>
+  `${getEnv().CLOUDINARY_FOLDER}/${folder}/${name.replace(/\.webp$/, '')}`;
+
+function cloudinarySign(params) {
+  const toSign = Object.keys(params)
+    .sort()
+    .map((k) => `${k}=${params[k]}`)
+    .join('&');
+  return crypto
+    .createHash('sha1')
+    .update(toSign + getEnv().CLOUDINARY_API_SECRET)
+    .digest('hex');
+}
+
+async function cloudinaryCall(action, params, file) {
+  const env = getEnv();
+  const body = new FormData();
+  const signed = { ...params, timestamp: Math.floor(Date.now() / 1000) };
+  for (const [k, v] of Object.entries(signed)) body.append(k, String(v));
+  body.append('api_key', env.CLOUDINARY_API_KEY);
+  body.append('signature', cloudinarySign(signed));
+  if (file) body.append('file', new Blob([file], { type: 'image/webp' }), 'image.webp');
+  const res = await fetch(
+    `https://api.cloudinary.com/v1_1/${encodeURIComponent(env.CLOUDINARY_CLOUD_NAME)}/image/${action}`,
+    { method: 'POST', body, signal: AbortSignal.timeout(20_000) },
+  );
+  const json = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(`Cloudinary ${action} failed (HTTP ${res.status})`);
+  return json;
+}
+
+const cloudinaryDriver = {
+  async save(folder, name, data) {
+    const out = await cloudinaryCall(
+      'upload',
+      { public_id: cloudinaryPublicId(folder, name) },
+      data,
+    );
+    return out.secure_url;
+  },
+  async remove(folder, name) {
+    await cloudinaryCall('destroy', { public_id: cloudinaryPublicId(folder, name) });
+  },
+};
+
+const driver = () => (getEnv().STORAGE_DRIVER === 'cloudinary' ? cloudinaryDriver : localDriver);
 
 /** Stores a listing photo and its thumbnail. Returns what the listing keeps about the photo. */
 export async function saveListingPhoto(buffer) {
   const img = await processImage(buffer);
   const storageKey = crypto.randomBytes(16).toString('hex');
-  const url = await driver().save(`${storageKey}.webp`, img.full);
-  const thumbUrl = await driver().save(`${storageKey}_t.webp`, img.thumb);
+  const url = await driver().save('listings', `${storageKey}.webp`, img.full);
+  const thumbUrl = await driver().save('listings', `${storageKey}_t.webp`, img.thumb);
   return { storageKey, url, thumbUrl, width: img.width, height: img.height };
 }
 
 export async function removeListingPhoto(storageKey) {
   if (!/^[a-f0-9]{32}$/.test(storageKey)) return;
   await Promise.all([
-    driver().remove(`${storageKey}.webp`),
-    driver().remove(`${storageKey}_t.webp`),
+    driver().remove('listings', `${storageKey}.webp`),
+    driver().remove('listings', `${storageKey}_t.webp`),
   ]);
 }
 
@@ -72,30 +128,28 @@ export async function saveUserAvatar(buffer) {
       .webp({ quality: 80 })
       .toBuffer();
   } catch {
-    throw badRequest('This file is not a photo we can read. Use a JPG, PNG or WebP photo.');
+    throw unreadable();
   }
   const storageKey = crypto.randomBytes(16).toString('hex');
-  const dir = path.join(getEnv().UPLOAD_DIR, 'avatars');
-  await fs.mkdir(dir, { recursive: true });
-  await fs.writeFile(path.join(dir, `${storageKey}.webp`), out, { flag: 'wx' });
-  return { storageKey, url: `${MEDIA_URL_PREFIX}/avatars/${storageKey}.webp` };
+  const url = await driver().save('avatars', `${storageKey}.webp`, out);
+  return { storageKey, url };
 }
 
 export async function removeUserAvatar(storageKey) {
   if (!storageKey || !/^[a-f0-9]{32}$/.test(storageKey)) return;
-  await fs.rm(path.join(getEnv().UPLOAD_DIR, 'avatars', `${storageKey}.webp`), { force: true });
+  await driver().remove('avatars', `${storageKey}.webp`);
 }
 
 // ---------------------------------------------------------------- private documents
 
 const PRIVATE_KEY_RX = /^[a-f0-9]{32}$/;
-const privatePath = (key) => path.join(getEnv().PRIVATE_UPLOAD_DIR, `${key}.enc`);
+const legacyPath = (key) => path.join(getEnv().PRIVATE_UPLOAD_DIR, `${key}.enc`);
 
 /**
- * Stores a sensitive photo: NID, selfie, ownership proof or house nameplate. The photo is re-encoded
- * (drops GPS and other metadata), encrypted with the field key (AES-256-GCM) and written outside
- * UPLOAD_DIR, so no static route can ever serve it. Read it back only through an endpoint that checks
- * who is asking. Returns the storage key; there is no URL.
+ * Stores a sensitive photo: NID, selfie, ownership proof, house nameplate or complaint screenshot.
+ * The photo is re-encoded (drops GPS and other metadata), encrypted with the field key (AES-256-GCM)
+ * and kept in the database, never as a file a URL could reach. Read it back only through an endpoint
+ * that checks who is asking. Returns the storage key; there is no URL.
  */
 export async function savePrivateDocument(buffer) {
   let out;
@@ -106,26 +160,34 @@ export async function savePrivateDocument(buffer) {
       .webp({ quality: 85 })
       .toBuffer();
   } catch {
-    throw badRequest('This file is not a photo we can read. Use a JPG, PNG or WebP photo.');
+    throw unreadable();
   }
   const key = crypto.randomBytes(16).toString('hex');
-  await fs.mkdir(getEnv().PRIVATE_UPLOAD_DIR, { recursive: true });
-  await fs.writeFile(privatePath(key), encryptField(out.toString('base64')), { flag: 'wx' });
+  await PrivateDocument.create({ _id: key, data: encryptField(out.toString('base64')) });
   return key;
 }
 
 /** Decrypts a private document. Returns null if it is missing. */
 export async function readPrivateDocument(key) {
   if (!key || !PRIVATE_KEY_RX.test(key)) return null;
-  try {
-    return Buffer.from(decryptField(await fs.readFile(privatePath(key), 'utf8')), 'base64');
-  } catch (err) {
-    if (err.code === 'ENOENT') return null;
-    throw err;
+  const doc = await PrivateDocument.findById(key).lean();
+  let encrypted = doc?.data;
+  if (!encrypted) {
+    // Documents saved before they moved to the database.
+    try {
+      encrypted = await fs.readFile(legacyPath(key), 'utf8');
+    } catch (err) {
+      if (err.code === 'ENOENT') return null;
+      throw err;
+    }
   }
+  return Buffer.from(decryptField(encrypted), 'base64');
 }
 
 export async function removePrivateDocument(key) {
   if (!key || !PRIVATE_KEY_RX.test(key)) return;
-  await fs.rm(privatePath(key), { force: true });
+  await Promise.all([
+    PrivateDocument.deleteOne({ _id: key }),
+    fs.rm(legacyPath(key), { force: true }),
+  ]);
 }

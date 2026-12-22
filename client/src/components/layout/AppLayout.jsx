@@ -22,6 +22,7 @@ import { scrollToLinkHash } from '@/lib/scroll';
 import { LanguageToggle } from './LanguageToggle';
 import { cn } from '@/lib/utils';
 import { SiteFooter } from './SiteFooter';
+import { DemoBanner } from './DemoBanner';
 import { NotificationBell } from '@/components/notifications/NotificationBell';
 import { useOwnerPlanLabel } from '@/lib/ownerPlans';
 
@@ -270,6 +271,7 @@ export function AppLayout() {
   return (
     <div className="flex min-h-screen flex-col">
       <RouteMeta />
+      <DemoBanner />
       <header
         className={cn(
           'sticky top-0 z-40 border-b bg-background/90 backdrop-blur-md transition-[box-shadow,border-color] duration-200 supports-[backdrop-filter]:bg-background/75',

@@ -1,9 +1,7 @@
-import fs from 'node:fs/promises';
-import path from 'node:path';
 import sharp from 'sharp';
 import request from 'supertest';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { getEnv } from '../src/config/env.js';
+import { PrivateDocument } from '../src/lib/storage/privateDocument.model.js';
 import { AuditLog } from '../src/modules/audit/audit.model.js';
 import { ensureCatalogSeeded } from '../src/modules/catalog/catalog.service.js';
 import { Listing } from '../src/modules/listings/listing.model.js';
@@ -125,12 +123,11 @@ describe('owner document verification', () => {
     // The owner's own view has statuses only: no keys, no URLs.
     expect(JSON.stringify(sent.body)).not.toMatch(/Key|url|\/media\//i);
 
-    // Files are encrypted on disk, outside the public media folder.
-    const files = await fs.readdir(getEnv().PRIVATE_UPLOAD_DIR);
-    expect(files.length).toBeGreaterThanOrEqual(3);
-    const raw = await fs.readFile(path.join(getEnv().PRIVATE_UPLOAD_DIR, files[0]));
-    expect(raw.subarray(0, 4).toString()).not.toBe('RIFF');
-    await request(app).get(`${API}/media/${files[0]}`).expect(404);
+    // Documents are stored encrypted in the database, never as files under the media route.
+    const docs = await PrivateDocument.find().lean();
+    expect(docs.length).toBeGreaterThanOrEqual(3);
+    expect(docs[0].data).not.toMatch(/^UklGR/); // base64 of "RIFF": not a plain WebP
+    await request(app).get(`${API}/media/${docs[0]._id}.enc`).expect(404);
 
     // Renters and owners can't reach the admin list or the documents.
     await auth(request(app).get(`${API}/admin/verifications`), renter.token).expect(403);
