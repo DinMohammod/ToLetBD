@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import {
   changePasswordSchema,
+  forgotPasswordSchema,
   loginSchema,
   registerSchema,
   requestOtpSchema,
@@ -12,7 +13,7 @@ import {
   verifyPhoneSchema,
 } from '@pp/shared';
 import { requireAuth } from '../../middleware/auth.js';
-import { authLimiter } from '../../middleware/rateLimit.js';
+import { authLimiter, codeSendLimiter } from '../../middleware/rateLimit.js';
 import { validate } from '../../middleware/validate.js';
 import { AUDIT_ACTIONS, audit } from '../audit/audit.service.js';
 import * as auth from './auth.service.js';
@@ -36,12 +37,11 @@ function clearRefreshCookie(res) {
 export function authRouter({ rateLimits = true } = {}) {
   const router = Router();
   const limited = rateLimits ? [authLimiter()] : [];
+  // Routes that email a code also count against a per-IP hourly limit.
+  const sendsCode = rateLimits ? [...limited, codeSendLimiter()] : [];
 
-  router.post('/register', ...limited, validate({ body: registerSchema }), async (req, res) => {
+  router.post('/register', ...sendsCode, validate({ body: registerSchema }), async (req, res) => {
     const result = await auth.register(req.body, req);
-    if (result.otp) {
-      return res.status(201).json({ user: result.user, otp: result.otp, next: 'verify_phone' });
-    }
     res
       .status(201)
       .json({ user: result.user, verification: result.verification, next: 'verify_email' });
@@ -52,21 +52,19 @@ export function authRouter({ rateLimits = true } = {}) {
     ...limited,
     validate({ body: verifyEmailSchema }),
     async (req, res) => {
-      await auth.verifyEmail(req.body, req);
-      res.json({
-        message: 'Email confirmed! You can now sign in to your account.',
-      });
+      // Confirming the code signs the person in (admins still go through two-factor login).
+      sendAuthResult(res, await auth.verifyEmail(req.body, req));
     },
   );
 
   router.post(
     '/email/resend',
-    ...limited,
+    ...sendsCode,
     validate({ body: resendEmailSchema }),
     async (req, res) => {
       const verification = await auth.resendEmailVerification(req.body);
       res.json({
-        message: 'If this email is waiting for confirmation, we have sent a new link.',
+        message: 'If this email is waiting for confirmation, we have sent a new code.',
         verification,
       });
     },
@@ -144,6 +142,19 @@ export function authRouter({ rateLimits = true } = {}) {
     clearRefreshCookie(res);
     res.status(204).end();
   });
+
+  router.post(
+    '/password/forgot',
+    ...sendsCode,
+    validate({ body: forgotPasswordSchema }),
+    async (req, res) => {
+      const verification = await auth.forgotPassword(req.body);
+      res.json({
+        message: 'If an account uses this email, we have sent a password reset code.',
+        verification,
+      });
+    },
+  );
 
   router.post(
     '/password/reset',

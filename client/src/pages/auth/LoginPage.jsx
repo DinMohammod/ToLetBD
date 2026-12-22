@@ -127,10 +127,10 @@ export default function LoginPage({ adminOnly = false } = {}) {
         replace: true,
       });
     } catch (err) {
-      if (err instanceof ApiError && err.code === ERROR_CODES.PHONE_NOT_VERIFIED) {
+      if (err instanceof ApiError && err.code === ERROR_CODES.EMAIL_NOT_VERIFIED) {
         const parsed = parseIdentifier(values.identifier);
-        navigate('/verify-phone', {
-          state: { phone: parsed?.type === 'phone' ? values.identifier : '' },
+        navigate('/verify-email', {
+          state: { email: parsed?.type === 'email' ? parsed.value : '' },
         });
         return;
       }

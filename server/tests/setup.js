@@ -15,6 +15,9 @@ Object.assign(process.env, {
   OTP_PEPPER: 'test-otp-pepper-0123456789abcdefghijklmnopq',
   FIELD_ENCRYPTION_KEY: 'a'.repeat(64),
   BCRYPT_ROUNDS: '4',
+  // Most tests run with the development SMS provider so the (postponed) phone flows stay covered;
+  // tests of the SMS-off behaviour switch it to "disabled" themselves.
+  SMS_PROVIDER: 'console',
   CLIENT_ORIGINS: 'http://localhost:5173',
   UPLOAD_DIR: path.join(os.tmpdir(), `pp-test-uploads-${process.pid}`),
   PRIVATE_UPLOAD_DIR: path.join(os.tmpdir(), `pp-test-private-${process.pid}`),

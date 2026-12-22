@@ -316,8 +316,9 @@ function ProfileInfoCard() {
 }
 
 /**
- * The sign-in mobile number. Changing it sends a code to the new number; it is saved only once the
- * code is entered, so an account can't be moved to a number its owner doesn't have.
+ * The account's mobile number. While SMS verification is postponed the server saves it straight away
+ * as an unverified contact number (it can't be used to sign in). Once an SMS gateway is set up, the
+ * server sends a code instead and the number is saved only after the code is entered.
  */
 function MobileNumberField() {
   const { user, updateUser } = useAuth();
@@ -343,8 +344,14 @@ function MobileNumberField() {
     setBusy(true);
     try {
       const res = await api('/users/me/phone', { method: 'POST', body: { phone: normalized } });
-      setSentTo(res.phone);
-      toast(`We sent a 6-digit code to ${res.phone}.`);
+      if (res.saved) {
+        updateUser(res.user);
+        toast('Mobile number saved. It is not verified yet.');
+        reset();
+      } else {
+        setSentTo(res.phone);
+        toast(`We sent a 6-digit code to ${res.phone}.`);
+      }
     } catch (err) {
       setError(err.details?.[0]?.message || err.message);
     } finally {
@@ -376,7 +383,7 @@ function MobileNumberField() {
     <div className="grid gap-3 rounded-xl border p-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="grid gap-1">
-          <span className="text-sm font-medium">Mobile number (for signing in)</span>
+          <span className="text-sm font-medium">Mobile number</span>
           <span className="flex items-center gap-2 font-mono text-base">
             <Phone className="size-4 text-muted-foreground" aria-hidden />
             {user.phone || (
@@ -385,6 +392,11 @@ function MobileNumberField() {
             {user.phone && user.phoneVerified && (
               <Badge variant="verified">
                 <BadgeCheck aria-hidden /> Verified
+              </Badge>
+            )}
+            {user.phone && !user.phoneVerified && (
+              <Badge variant="outline" className="font-sans">
+                Not verified
               </Badge>
             )}
           </span>
@@ -411,11 +423,12 @@ function MobileNumberField() {
                   aria-invalid={Boolean(error)}
                 />
                 <Button type="button" disabled={busy} onClick={send} className="shrink-0">
-                  {busy ? <Spinner /> : null} Send code
+                  {busy ? <Spinner /> : null} Save number
                 </Button>
               </div>
               <p className="text-xs text-muted-foreground">
-                We send a code to the new number to confirm it is yours.
+                SMS verification is coming soon. Until then the number is saved as an unverified
+                contact number and can&apos;t be used to sign in.
               </p>
             </div>
           ) : (

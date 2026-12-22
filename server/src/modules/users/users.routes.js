@@ -21,6 +21,7 @@ import {
   phoneConfirmLimiter,
 } from '../../middleware/rateLimit.js';
 import { consumeOtp, issueOtp } from '../auth/otp.service.js';
+import { smsEnabled } from '../../providers/sms/index.js';
 import { removeUserAvatar, saveUserAvatar } from '../../lib/storage/index.js';
 import { requireAuth, requireRole } from '../../middleware/auth.js';
 import { validate } from '../../middleware/validate.js';
@@ -184,6 +185,33 @@ async function reservePhoneChange(userId, phone) {
   return rid;
 }
 
+/** Stores a mobile number without verifying it (used while SMS is unavailable). */
+async function saveUnverifiedPhone(req, phone) {
+  const before = req.user.phone ?? null;
+  req.user.phone = phone;
+  req.user.phoneVerified = false;
+  req.user.phoneVerifiedAt = undefined;
+  try {
+    await req.user.save();
+  } catch (err) {
+    if (err?.code === 11000) {
+      throw new AppError(
+        409,
+        ERROR_CODES.PHONE_IN_USE,
+        'This number belongs to another ToLetBD account',
+      );
+    }
+    throw err;
+  }
+  await audit(req, {
+    actorId: req.user._id,
+    action: AUDIT_ACTIONS.PROFILE_UPDATED,
+    targetType: 'user',
+    targetId: req.user._id,
+    meta: { updated: ['phone'], hadPhone: Boolean(before), phoneVerified: false },
+  });
+}
+
 /** Gives back one reservation: removes only the entry with this request's own id. */
 const releasePhoneChange = (userId, rid) =>
   PhoneChangeQuota.updateOne({ user: userId }, { $pull: { sends: { rid } } });
@@ -197,6 +225,12 @@ usersRouter.post(
     const { phone } = req.body;
     if (phone === req.user.phone) throw badRequest('This is already your mobile number');
     await assertPhoneFree(phone, req.user._id);
+    if (!smsEnabled()) {
+      // SMS verification is postponed: keep the number as an unverified contact number. It cannot
+      // be used to sign in until it is verified, and no SMS is sent, so no code quota applies.
+      await saveUnverifiedPhone(req, phone);
+      return res.json({ sent: false, saved: true, user: req.user });
+    }
     // Reserved before any SMS is sent: a refused request never reaches the SMS provider.
     const rid = await reservePhoneChange(req.user._id, phone);
     let sent;

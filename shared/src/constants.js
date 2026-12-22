@@ -22,6 +22,12 @@ export const OTP_PURPOSE = Object.freeze({
   CHANGE_PHONE: 'change_phone',
 });
 
+/** One-time codes sent by email (and later by SMS) through the verification service. */
+export const VERIFICATION_PURPOSE = Object.freeze({
+  VERIFY_EMAIL: 'verify_email',
+  RESET_PASSWORD: 'reset_password',
+});
+
 export const OTP_LENGTH = 6;
 export const PASSWORD_MIN_LENGTH = 8;
 export const PASSWORD_MAX_LENGTH = 72; // bcrypt only uses the first 72 bytes
@@ -46,6 +52,7 @@ export const ERROR_CODES = Object.freeze({
   PHONE_NOT_VERIFIED: 'PHONE_NOT_VERIFIED',
   EMAIL_NOT_VERIFIED: 'EMAIL_NOT_VERIFIED',
   EMAIL_TOKEN_INVALID: 'EMAIL_TOKEN_INVALID',
+  SMS_UNAVAILABLE: 'SMS_UNAVAILABLE',
   OTP_INVALID: 'OTP_INVALID',
   OTP_EXPIRED: 'OTP_EXPIRED',
   OTP_TOO_MANY_ATTEMPTS: 'OTP_TOO_MANY_ATTEMPTS',

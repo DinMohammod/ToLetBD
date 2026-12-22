@@ -206,7 +206,7 @@ describe('admin user management', () => {
       .expect(200);
     const login = await request(app)
       .post('/api/v1/auth/login')
-      .send({ phone: user.phone, password: PASSWORD })
+      .send({ identifier: user.email, password: PASSWORD })
       .expect(403);
     expect(login.body.error.code).toBe('ACCOUNT_SUSPENDED');
 

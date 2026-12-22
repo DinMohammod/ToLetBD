@@ -1,6 +1,4 @@
-import { useState } from 'react';
 import { useForm } from 'react-hook-form';
-import { Mail, Smartphone } from 'lucide-react';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Link, useNavigate } from 'react-router';
 import { registerSchema } from '@pp/shared';
@@ -10,11 +8,6 @@ import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { api, applyFieldErrors } from '@/lib/api';
 import { cn } from '@/lib/utils';
-
-const SIGN_UP_METHODS = [
-  { value: 'email', label: 'Email', icon: Mail },
-  { value: 'phone', label: 'Mobile Number', icon: Smartphone },
-];
 
 const ACCOUNT_TYPES = [
   {
@@ -35,52 +28,23 @@ export default function RegisterPage() {
     register,
     handleSubmit,
     setError,
-    setValue,
-    clearErrors,
     watch,
     formState: { errors, isSubmitting },
   } = useForm({ resolver: zodResolver(registerSchema), defaultValues: { accountType: 'user' } });
   const accountType = watch('accountType');
-  // Sign up with one identifier at a time. The hidden one is emptied so only the chosen one is sent.
-  const [method, setMethod] = useState('email');
-  const chooseMethod = (next) => {
-    if (next === method) return;
-    const hidden = next === 'email' ? 'phone' : 'email';
-    setValue(hidden, '');
-    clearErrors([hidden, 'email', 'phone', 'root']);
-    setMethod(next);
-  };
-  const onMethodKey = (e) => {
-    if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
-    e.preventDefault();
-    const next = method === 'email' ? 'phone' : 'email';
-    chooseMethod(next);
-    document.getElementById(`signup-method-${next}`)?.focus();
-  };
-
   const onSubmit = async (values) => {
     const body = {
       name: values.name,
+      email: values.email,
       password: values.password,
       accountType: values.accountType,
-      ...(method === 'email' && values.email ? { email: values.email } : {}),
-      ...(method === 'phone' && values.phone ? { phone: values.phone } : {}),
+      ...(values.phone ? { phone: values.phone } : {}),
     };
     try {
       const data = await api('/auth/register', { method: 'POST', body, auth: false });
-      if (data.next === 'verify_phone') {
-        navigate('/verify-phone', {
-          state: { phone: data.user?.phone || values.phone, justSent: true },
-        });
-        return;
-      }
       navigate('/verify-email', {
         replace: true,
-        state: {
-          email: data.user?.email || values.email,
-          justSent: true,
-          devVerifyUrl: data.verification?.devVerifyUrl || '',
-        },
+        state: { email: data.user?.email || values.email, verification: data.verification || {} },
       });
     } catch (err) {
       if (!applyFieldErrors(err, setError)) setError('root', { message: err.message });
@@ -90,7 +54,7 @@ export default function RegisterPage() {
   return (
     <AuthCard
       title="Create your account"
-      description="Sign up with your email address or your mobile number."
+      description="We will email you a 6-digit code to confirm your account."
       footer={
         <>
           Already registered?{' '}
@@ -133,70 +97,27 @@ export default function RegisterPage() {
           registration={register('name')}
           error={errors.name?.message}
         />
-        <div className="grid gap-3">
-          <div
-            role="tablist"
-            aria-label="Sign up with"
-            className="grid grid-cols-2 gap-1 rounded-xl border bg-muted/70 p-1"
-          >
-            {SIGN_UP_METHODS.map(({ value, label, icon: Icon }) => {
-              const active = method === value;
-              return (
-                <button
-                  key={value}
-                  id={`signup-method-${value}`}
-                  type="button"
-                  role="tab"
-                  aria-selected={active}
-                  aria-controls="signup-identifier"
-                  tabIndex={active ? 0 : -1}
-                  onClick={() => chooseMethod(value)}
-                  onKeyDown={onMethodKey}
-                  className={cn(
-                    'flex items-center justify-center gap-2 rounded-lg px-3 py-2 text-sm font-medium transition-[color,background-color,box-shadow] duration-150',
-                    active
-                      ? 'bg-card text-foreground shadow-soft'
-                      : 'text-muted-foreground hover:text-foreground',
-                  )}
-                >
-                  <Icon className="size-4" aria-hidden /> {label}
-                </button>
-              );
-            })}
-          </div>
-          <div
-            id="signup-identifier"
-            role="tabpanel"
-            aria-labelledby={`signup-method-${method}`}
-            key={method}
-            className="animate-in duration-150 fade-in"
-          >
-            {method === 'email' ? (
-              <FormField
-                id="email"
-                label="Email address"
-                type="email"
-                autoComplete="email"
-                placeholder="e.g. name@example.com"
-                hint="We will send a link to confirm your email."
-                registration={register('email')}
-                error={errors.email?.message}
-              />
-            ) : (
-              <FormField
-                id="phone"
-                label="Mobile number"
-                type="tel"
-                inputMode="tel"
-                autoComplete="tel"
-                placeholder="e.g. 017XXXXXXXX"
-                hint="We will send a one-time code (OTP) by SMS."
-                registration={register('phone')}
-                error={errors.phone?.message}
-              />
-            )}
-          </div>
-        </div>
+        <FormField
+          id="email"
+          label="Email address"
+          type="email"
+          autoComplete="email"
+          placeholder="e.g. name@example.com"
+          hint="We will send a 6-digit code to confirm your email."
+          registration={register('email')}
+          error={errors.email?.message}
+        />
+        <FormField
+          id="phone"
+          label="Mobile number (optional)"
+          type="tel"
+          inputMode="tel"
+          autoComplete="tel"
+          placeholder="e.g. 017XXXXXXXX"
+          hint="Saved as a contact number. It is not verified yet and is not used to sign in."
+          registration={register('phone')}
+          error={errors.phone?.message}
+        />
         <FormField
           id="password"
           label="Password"

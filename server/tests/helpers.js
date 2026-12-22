@@ -2,6 +2,7 @@ import bcrypt from 'bcrypt';
 import request from 'supertest';
 import { createApp } from '../src/app.js';
 import { testOutbox } from '../src/providers/sms/index.js';
+import { testMailOutbox } from '../src/providers/mail/index.js';
 import { User } from '../src/modules/users/user.model.js';
 import {
   OwnerSubscription,
@@ -19,23 +20,41 @@ export function lastCode(phone) {
   return msg?.message.match(/\b(\d{6})\b/)?.[1];
 }
 
+/** The email address signUp() uses for a test account with this phone number. */
+export const emailFor = (phone) => `u${phone}@example.com`;
+
+/** The newest 6-digit code emailed to an address, read from the test mail outbox. */
+export function lastEmailCode(email) {
+  const msg = [...testMailOutbox].reverse().find((m) => m.to === email);
+  return msg?.text.match(/\b(\d{6})\b/)?.[1];
+}
+
 export function refreshCookie(res) {
   const raw = [].concat(res.headers['set-cookie'] || []).find((c) => c.startsWith('pp_rt='));
   return raw?.split(';')[0];
 }
 
-/** Registers and verifies a user through the API; returns the access token, cookie and user. */
+/**
+ * Registers a user through the API and confirms the email with the emailed code; returns the access
+ * token, cookie and user. The phone number is saved as an unverified contact number (and used to
+ * derive a unique test email address unless one is given).
+ */
 export async function signUp(
   app,
-  { phone = '01712345678', name = 'Rahim Uddin', accountType = 'user' } = {},
+  {
+    phone = '01712345678',
+    name = 'Rahim Uddin',
+    accountType = 'user',
+    email = emailFor(phone),
+  } = {},
 ) {
   await request(app)
     .post('/api/v1/auth/register')
-    .send({ name, phone, password: PASSWORD, accountType })
+    .send({ name, email, ...(phone ? { phone } : {}), password: PASSWORD, accountType })
     .expect(201);
   const res = await request(app)
-    .post('/api/v1/auth/verify-phone')
-    .send({ phone, code: lastCode(phone) })
+    .post('/api/v1/auth/verify-email')
+    .send({ email, code: lastEmailCode(email) })
     .expect(200);
   return { token: res.body.accessToken, cookie: refreshCookie(res), user: res.body.user };
 }

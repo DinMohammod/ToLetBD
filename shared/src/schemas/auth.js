@@ -112,22 +112,19 @@ export const totpCodeSchema = z
   .trim()
   .regex(/^\d{6}$/, 'Enter the 6-digit code from your authenticator app');
 
+/**
+ * Sign-up is verified by an emailed code, so email is required. The mobile number is optional and
+ * saved as an unverified contact number (SMS verification is postponed).
+ */
 export const registerSchema = z
   .object({
     name: nameSchema,
-    email: optionalEmailSchema,
+    email: emailSchema,
     phone: optionalPhoneSchema,
     password: passwordSchema,
     accountType: z.enum(SELF_SERVICE_ROLES).default('user'),
   })
-  .strict()
-  .superRefine((data, ctx) => {
-    if (!data.email && !data.phone) {
-      const message = 'Provide an email address or a mobile number';
-      ctx.addIssue({ code: 'custom', path: ['email'], message });
-      ctx.addIssue({ code: 'custom', path: ['phone'], message });
-    }
-  });
+  .strict();
 
 export const loginFormSchema = z
   .object({
@@ -167,14 +164,14 @@ export const requestOtpSchema = z
 
 export const verifyPhoneSchema = z.object({ phone: phoneSchema, code: otpCodeSchema }).strict();
 
-export const verifyEmailSchema = z
-  .object({ token: z.string().trim().min(20, 'Invalid verification link').max(256) })
-  .strict();
+export const verifyEmailSchema = z.object({ email: emailSchema, code: otpCodeSchema }).strict();
 
 export const resendEmailSchema = z.object({ email: emailSchema }).strict();
 
+export const forgotPasswordSchema = z.object({ email: emailSchema }).strict();
+
 export const resetPasswordSchema = z
-  .object({ phone: phoneSchema, code: otpCodeSchema, newPassword: passwordSchema })
+  .object({ email: emailSchema, code: otpCodeSchema, newPassword: passwordSchema })
   .strict();
 
 export const changePasswordSchema = z

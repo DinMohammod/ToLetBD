@@ -1,13 +1,22 @@
 import mongoose from 'mongoose';
 import bcrypt from 'bcrypt';
 import { authenticator } from 'otplib';
-import { ERROR_CODES, OTP_PURPOSE, ROLES, USER_STATUS, parseIdentifier } from '@pp/shared';
+import {
+  ERROR_CODES,
+  OTP_PURPOSE,
+  ROLES,
+  USER_STATUS,
+  VERIFICATION_PURPOSE,
+  parseIdentifier,
+} from '@pp/shared';
 import { getEnv } from '../../config/env.js';
 import { AppError, forbidden, unauthenticated } from '../../lib/errors.js';
 import { decryptField, encryptField } from '../../lib/fieldCrypto.js';
 import { AUDIT_ACTIONS, audit } from '../audit/audit.service.js';
 import { User } from '../users/user.model.js';
-import { consumeEmailVerification, issueEmailVerification } from './emailVerification.service.js';
+import { logger } from '../../lib/logger.js';
+import { smsUnavailable, smsEnabled } from '../../providers/sms/index.js';
+import { SENT_INFO, issueCode, verifyCode } from '../verification/verification.service.js';
 import { consumeOtp, issueOtp } from './otp.service.js';
 import { createSession, revokeAllSessions } from './session.service.js';
 import { signChallengeToken, verifyChallengeToken } from './tokens.js';
@@ -26,78 +35,70 @@ const dummyHash = () =>
 const invalidCredentials = () =>
   new AppError(401, ERROR_CODES.INVALID_CREDENTIALS, 'Invalid email/mobile number or password.');
 
+const codeExpired = () =>
+  new AppError(400, ERROR_CODES.OTP_EXPIRED, 'This code has expired. Please request a new one.');
+
+/** Sends an email code; returns what the client needs for its countdowns. */
+const sendEmailCode = (user, purpose) =>
+  issueCode({ channel: 'email', target: user.email, purpose, userId: user._id, name: user.name });
+
+/**
+ * For endpoints that must answer the same way whether or not an account exists: limits and delivery
+ * problems for a real account are logged, not reported, so the reply reveals nothing.
+ */
+async function sendQuietly(user, purpose) {
+  try {
+    return await sendEmailCode(user, purpose);
+  } catch (err) {
+    if (err?.status !== 429) logger.warn({ err, purpose }, 'Email code not sent');
+    return SENT_INFO;
+  }
+}
+
+/**
+ * Creates (or refreshes an unconfirmed) account and emails a 6-digit code. Email is required; a
+ * mobile number is optional and kept as an unverified contact number (SMS verification is postponed).
+ */
 export async function register({ name, email, phone, password, accountType }, req) {
   const passwordHash = await bcrypt.hash(password, getEnv().BCRYPT_ROUNDS);
   const roles = accountType === ROLES.OWNER ? [ROLES.USER, ROLES.OWNER] : [ROLES.USER];
 
-  if (email && phone) {
-    const byEmail = await User.findOne({ email });
-    if (byEmail && (byEmail.phone !== phone || byEmail.phoneVerified)) {
-      throw new AppError(
-        409,
-        ERROR_CODES.CONFLICT,
-        'This email address is already registered. Please sign in.',
-      );
-    }
-  }
-
-  if (phone) {
-    let user = await User.findOne({ phone });
-    if (user?.phoneVerified) {
-      throw new AppError(
-        409,
-        ERROR_CODES.CONFLICT,
-        'This phone number is already registered. Please sign in.',
-      );
-    }
-    if (user) {
-      // An unverified registration can be replaced: whoever proves the phone with the OTP owns the account.
-      Object.assign(user, { name, passwordHash, roles, ...(email ? { email } : {}) });
-      await user.save();
-    } else {
-      user = await User.create({
-        name,
-        phone,
-        ...(email ? { email } : {}),
-        passwordHash,
-        roles,
-      });
-    }
-
-    await audit(req, {
-      actorId: user._id,
-      action: AUDIT_ACTIONS.REGISTER,
-      targetType: 'user',
-      targetId: user._id,
-      meta: { accountType, via: email ? 'phone_and_email' : 'phone' },
-    });
-    const otp = await issueOtp(phone, OTP_PURPOSE.VERIFY_PHONE);
-    return { user, otp, next: 'verify_phone' };
-  }
-
   let user = await User.findOne({ email });
-  if (user?.emailVerified) {
+  if (user && (user.emailVerified || user.phoneVerified)) {
     throw new AppError(
       409,
       ERROR_CODES.CONFLICT,
       'This email address is already registered. Please sign in.',
     );
   }
+  // A number already on another account is not saved (the person can add one later), and the reply
+  // stays the same, so sign-up cannot be used to check whose number is registered.
+  const keepPhone =
+    phone &&
+    !(await User.exists({ phone, ...(user ? { _id: mongoose.trusted({ $ne: user._id }) } : {}) }));
+
   const isNewUser = !user;
   if (user) {
-    // Unverified email-only account can be replaced; whoever confirms via email owns it.
+    // An unconfirmed account can be replaced: whoever enters the emailed code owns it.
     Object.assign(user, { name, passwordHash, roles });
+    if (keepPhone) Object.assign(user, { phone, phoneVerified: false });
     await user.save();
   } else {
-    user = await User.create({ name, email, passwordHash, roles, emailVerified: false });
+    user = await User.create({
+      name,
+      email,
+      ...(keepPhone ? { phone, phoneVerified: false } : {}),
+      passwordHash,
+      roles,
+      emailVerified: false,
+    });
   }
+
   let verification;
   try {
-    verification = await issueEmailVerification(user);
+    verification = await sendEmailCode(user, VERIFICATION_PURPOSE.VERIFY_EMAIL);
   } catch (err) {
-    if (isNewUser) {
-      await User.deleteOne({ _id: user._id }).catch(() => {});
-    }
+    if (isNewUser) await User.deleteOne({ _id: user._id }).catch(() => {});
     throw err;
   }
   await audit(req, {
@@ -105,42 +106,51 @@ export async function register({ name, email, phone, password, accountType }, re
     action: AUDIT_ACTIONS.REGISTER,
     targetType: 'user',
     targetId: user._id,
-    meta: { accountType, via: 'email' },
+    meta: { accountType, via: 'email', withPhone: Boolean(keepPhone) },
   });
   return { user, verification, next: 'verify_email' };
 }
 
-export async function verifyEmail({ token }, req) {
-  const { userId } = await consumeEmailVerification(token);
-  const user = await User.findById(userId);
-  if (!user) {
-    throw new AppError(
-      400,
-      ERROR_CODES.EMAIL_TOKEN_INVALID,
-      'This verification link is invalid or has expired. Please request a new confirmation email.',
-    );
-  }
-  if (!user.emailVerified) {
-    user.emailVerified = true;
-    user.emailVerifiedAt = new Date();
-    await user.save();
-  }
+/** Confirms the email address with the emailed code, then signs the person in. */
+export async function verifyEmail({ email, code }, req) {
+  const user = await User.findOne({ email });
+  if (!user || user.emailVerified) throw codeExpired();
+  await verifyCode({
+    channel: 'email',
+    target: email,
+    purpose: VERIFICATION_PURPOSE.VERIFY_EMAIL,
+    code,
+  });
+  user.emailVerified = true;
+  user.emailVerifiedAt = new Date();
+  await user.save();
   await audit(req, {
     actorId: user._id,
     action: AUDIT_ACTIONS.EMAIL_VERIFIED,
     targetType: 'user',
     targetId: user._id,
   });
-  return { user };
+  if (user.status !== USER_STATUS.ACTIVE) {
+    throw forbidden(
+      'This account is suspended. Please contact support.',
+      ERROR_CODES.ACCOUNT_SUSPENDED,
+    );
+  }
+  return completeLogin(user, req);
 }
 
-/** Enumeration-safe resend of email verification link. */
+/** Sends a new sign-up code. Same reply whether or not the address is waiting for confirmation. */
 export async function resendEmailVerification({ email }) {
   const user = await User.findOne({ email });
-  if (!user || user.status !== USER_STATUS.ACTIVE || user.emailVerified) {
-    return { expiresInMinutes: 30, cooldownSeconds: 60 };
-  }
-  return issueEmailVerification(user);
+  if (!user || user.status !== USER_STATUS.ACTIVE || user.emailVerified) return SENT_INFO;
+  return sendQuietly(user, VERIFICATION_PURPOSE.VERIFY_EMAIL);
+}
+
+/** Emails a password reset code. Same reply whether or not the account exists. */
+export async function forgotPassword({ email }) {
+  const user = await User.findOne({ email });
+  if (!user || user.status !== USER_STATUS.ACTIVE || !user.emailVerified) return SENT_INFO;
+  return sendQuietly(user, VERIFICATION_PURPOSE.RESET_PASSWORD);
 }
 
 /**
@@ -148,6 +158,7 @@ export async function resendEmailVerification({ email }) {
  * used to discover registered phone numbers.
  */
 export async function requestOtp({ phone, purpose }) {
+  if (!smsEnabled()) throw smsUnavailable();
   const user = await User.findOne({ phone });
   const eligible =
     user &&
@@ -158,6 +169,7 @@ export async function requestOtp({ phone, purpose }) {
 }
 
 export async function verifyPhone({ phone, code }, req) {
+  if (!smsEnabled()) throw smsUnavailable();
   const user = await User.findOne({ phone });
   if (!user || user.phoneVerified) {
     throw new AppError(
@@ -222,7 +234,8 @@ export async function login(
   }
   const query = parsed.type === 'email' ? { email: parsed.value } : { phone: parsed.value };
   const user = await User.findOne(query).select('+passwordHash');
-  if (!user || (!user.phone && user.email && !user.emailVerified)) {
+  // A mobile number signs in only once it is verified (numbers are unverified while SMS is off).
+  if (!user || (parsed.type === 'phone' && !user.phoneVerified)) {
     await bcrypt.compare(password, await dummyHash());
     throw invalidCredentials();
   }
@@ -269,8 +282,12 @@ export async function login(
       throw forbidden(mismatch.message, mismatch.code);
     }
   }
-  if (user.phone && !user.phoneVerified) {
-    throw forbidden('Please verify your phone number to continue', ERROR_CODES.PHONE_NOT_VERIFIED);
+  // Checked after the password, so only the account holder learns the account is unconfirmed.
+  if (!user.emailVerified && !user.phoneVerified) {
+    throw forbidden(
+      'Please confirm your email address to continue.',
+      ERROR_CODES.EMAIL_NOT_VERIFIED,
+    );
   }
   if (user.failedLoginCount > 0 || user.lockUntil) {
     await User.updateOne(
@@ -436,16 +453,15 @@ export async function verifyTwoFactor({ challengeToken, code }, req) {
   return finishSession(user, req);
 }
 
-export async function resetPassword({ phone, code, newPassword }, req) {
-  const user = await User.findOne({ phone });
-  if (!user || !user.phoneVerified) {
-    throw new AppError(
-      400,
-      ERROR_CODES.OTP_EXPIRED,
-      'This code has expired. Please request a new one.',
-    );
-  }
-  await consumeOtp(phone, OTP_PURPOSE.RESET_PASSWORD, code);
+export async function resetPassword({ email, code, newPassword }, req) {
+  const user = await User.findOne({ email });
+  if (!user || !user.emailVerified || user.status !== USER_STATUS.ACTIVE) throw codeExpired();
+  await verifyCode({
+    channel: 'email',
+    target: email,
+    purpose: VERIFICATION_PURPOSE.RESET_PASSWORD,
+    code,
+  });
   const passwordHash = await bcrypt.hash(newPassword, getEnv().BCRYPT_ROUNDS);
   await User.updateOne(
     { _id: user._id },

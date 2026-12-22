@@ -50,3 +50,11 @@ export const phoneConfirmLimiter = (opts = {}) =>
 /** Stricter limit for login, register, OTP and password-reset endpoints (per IP). */
 export const authLimiter = (opts = {}) =>
   rateLimit({ ...common, windowMs: 15 * 60 * 1000, limit: 30, ...opts });
+
+/**
+ * Endpoints that send a code by email (sign-up, resend, forgot password): limited per IP on top of
+ * the per-address cooldown and hourly cap in the verification service. Kept generous because many
+ * mobile users in Bangladesh share one carrier IP.
+ */
+export const codeSendLimiter = (opts = {}) =>
+  rateLimit({ ...common, windowMs: 60 * 60 * 1000, limit: 20, ...opts });

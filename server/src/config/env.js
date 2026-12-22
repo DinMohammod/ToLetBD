@@ -23,9 +23,14 @@ const envSchema = z.object({
   ACCESS_TOKEN_TTL: z.string().default('15m'),
   REFRESH_TOKEN_TTL_DAYS: z.coerce.number().int().min(1).max(90).default(30),
   BCRYPT_ROUNDS: z.coerce.number().int().min(4).max(15).default(12),
-  SMS_PROVIDER: z.enum(['console']).default('console'),
+  // SMS is postponed for the first release: "disabled" refuses to send, so no SMS settings are needed.
+  // "console" prints codes for local development. A Bangladeshi gateway adapter is added later.
+  SMS_PROVIDER: z.enum(['disabled', 'console']).default('disabled'),
   APP_URL: z.string().url().default('http://localhost:5173'),
-  MAIL_PROVIDER: z.enum(['console', 'smtp']).default('console'),
+  // Left unset: "resend" when RESEND_API_KEY is set, otherwise "console" (refused in production).
+  MAIL_PROVIDER: z.enum(['console', 'smtp', 'resend']).optional(),
+  RESEND_API_KEY: z.string().trim().optional(),
+  EMAIL_FROM: z.string().trim().optional(),
   MAIL_FROM: z.string().default('ToLetBD <no-reply@tolet.local>'),
   SMTP_HOST: z.string().optional(),
   SMTP_PORT: z.coerce.number().int().positive().default(587),
@@ -59,11 +64,23 @@ export function getEnv() {
     const details = parsed.error.issues.map((i) => `${i.path.join('.')}: ${i.message}`).join('; ');
     throw new Error(`Invalid environment configuration: ${details}`);
   }
-  if (parsed.data.NODE_ENV === 'production' && parsed.data.SMS_PROVIDER === 'console') {
+  const data = parsed.data;
+  data.MAIL_PROVIDER ??= data.RESEND_API_KEY ? 'resend' : 'console';
+  // EMAIL_FROM is the documented name; MAIL_FROM is kept for existing setups.
+  data.EMAIL_FROM ||= data.MAIL_FROM;
+  if (data.NODE_ENV === 'production' && data.SMS_PROVIDER === 'console') {
     throw new Error('SMS_PROVIDER=console is not allowed in production');
   }
-  if (parsed.data.NODE_ENV === 'production' && parsed.data.MAIL_PROVIDER === 'console') {
-    throw new Error('MAIL_PROVIDER=console is not allowed in production');
+  if (data.NODE_ENV === 'production' && data.MAIL_PROVIDER === 'console') {
+    throw new Error(
+      'Email delivery is not configured: set RESEND_API_KEY and EMAIL_FROM (MAIL_PROVIDER=console is not allowed in production)',
+    );
+  }
+  if (data.MAIL_PROVIDER === 'resend' && !data.RESEND_API_KEY) {
+    throw new Error('RESEND_API_KEY is required when MAIL_PROVIDER=resend');
+  }
+  if (data.NODE_ENV === 'production' && /@[^>]*\.local>?$/.test(data.EMAIL_FROM)) {
+    throw new Error('EMAIL_FROM must be an address on your verified sending domain in production');
   }
   if (parsed.data.MAIL_PROVIDER === 'smtp' && !parsed.data.SMTP_HOST) {
     throw new Error('SMTP_HOST is required when MAIL_PROVIDER=smtp');

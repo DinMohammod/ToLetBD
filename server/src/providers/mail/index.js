@@ -2,8 +2,9 @@ import nodemailer from 'nodemailer';
 import { getEnv } from '../../config/env.js';
 
 /**
- * Mail providers share one interface: send({ to, subject, text, html, verifyUrl }) -> Promise<void>.
- * "console" prints the verification link in development; "smtp" sends real email via Nodemailer.
+ * Mail providers share one interface: send({ to, subject, text, html }) -> Promise<void>.
+ * "resend" sends through Resend's HTTP API (production), "smtp" through Nodemailer, and "console"
+ * prints the message in local development when no RESEND_API_KEY is set.
  */
 
 /** In tests, emails are kept here instead of being sent/printed. */
@@ -16,18 +17,46 @@ export function setTestMailFailure(err) {
 }
 
 const consoleProvider = {
-  async send({ to, subject, text, html, verifyUrl }) {
+  async send({ to, subject, text, html }) {
     if (getEnv().NODE_ENV === 'test') {
       if (testMailFailure) {
         const err = testMailFailure;
         testMailFailure = null;
         throw err;
       }
-      testMailOutbox.push({ to, subject, text, html, verifyUrl, at: new Date() });
+      testMailOutbox.push({ to, subject, text, html, at: new Date() });
       return;
     }
     // Development only: printed outside the structured logger on purpose so log redaction stays strict.
-    console.info(`[dev MAIL] to ${to} | ${subject}\n  Verify link: ${verifyUrl || text}`);
+    console.info(`[dev MAIL] to ${to} | ${subject}\n${text}`);
+  },
+};
+
+const RESEND_URL = 'https://api.resend.com/emails';
+const RESEND_TIMEOUT_MS = 10_000;
+
+const resendProvider = {
+  async send({ to, subject, text, html }) {
+    const env = getEnv();
+    const res = await fetch(RESEND_URL, {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${env.RESEND_API_KEY}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ from: env.EMAIL_FROM, to: [to], subject, text, html }),
+      signal: AbortSignal.timeout(RESEND_TIMEOUT_MS),
+    });
+    if (!res.ok) {
+      // The response body can echo the address; keep only the status and Resend's error name.
+      let name = '';
+      try {
+        name = (await res.json())?.name || '';
+      } catch {
+        // ignore unreadable bodies
+      }
+      throw new Error(`Resend rejected the email (HTTP ${res.status}${name ? `, ${name}` : ''})`);
+    }
   },
 };
 
@@ -49,21 +78,17 @@ const smtpProvider = {
       socketTimeout: 15_000,
       ...(env.SMTP_USER ? { auth: { user: env.SMTP_USER, pass: env.SMTP_PASS } } : {}),
     });
-    const info = await transporter.sendMail({
-      from: env.MAIL_FROM,
-      to,
-      subject,
-      text,
-      html,
-    });
+    const info = await transporter.sendMail({ from: env.EMAIL_FROM, to, subject, text, html });
     if (Array.isArray(info.rejected) && info.rejected.length > 0) {
-      throw new Error(`Recipient rejected by SMTP server: ${info.rejected.join(', ')}`);
+      throw new Error('Recipient rejected by SMTP server');
     }
   },
 };
 
 export function getMailProvider() {
   switch (getEnv().MAIL_PROVIDER) {
+    case 'resend':
+      return resendProvider;
     case 'smtp':
       return smtpProvider;
     case 'console':
@@ -79,35 +104,46 @@ const escapeHtml = (s) =>
     .replace(/>/g, '&gt;')
     .replace(/"/g, '&quot;');
 
-export async function sendVerificationEmail({ to, name, verifyUrl }) {
-  const safeName = name ? ` ${name}` : '';
-  const htmlName = name ? ` ${escapeHtml(name)}` : '';
-  const htmlUrl = escapeHtml(verifyUrl);
-  const subject = 'Confirm your email address - ToLetBD';
-  const text = `Hello${safeName},\n\nPlease confirm your email address to complete your ToLetBD account creation:\n${verifyUrl}\n\nThis link expires in 30 minutes. If you did not sign up, you can ignore this email.`;
+const CODE_EMAILS = {
+  verify_email: {
+    subject: 'Your ToLetBD verification code',
+    heading: 'Confirm your email address',
+    intro: 'Use this code to confirm your email address and finish creating your ToLetBD account.',
+    ignore: 'If you did not sign up, you can safely ignore this email.',
+  },
+  reset_password: {
+    subject: 'Your ToLetBD password reset code',
+    heading: 'Reset your password',
+    intro: 'Use this code to set a new password for your ToLetBD account.',
+    ignore:
+      'If you did not ask to reset your password, ignore this email. Your password stays the same.',
+  },
+};
+
+/** Sends a one-time code by email. purpose: 'verify_email' | 'reset_password'. */
+export async function sendCodeEmail({ to, name, code, purpose, expiresInMinutes }) {
+  const copy = CODE_EMAILS[purpose];
+  if (!copy) throw new Error(`Unknown email code purpose: ${purpose}`);
+  const greeting = name ? `Hello ${name},` : 'Hello,';
+  const text = `${greeting}\n\n${copy.intro}\n\nYour code: ${code}\n\nIt expires in ${expiresInMinutes} minutes. Never share this code with anyone; ToLetBD staff will never ask for it.\n\n${copy.ignore}`;
   const html = `<!doctype html>
 <html>
   <body style="margin:0;padding:24px;background:#f4f4f5;font-family:Arial,sans-serif;color:#18181b;">
     <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:520px;margin:0 auto;background:#ffffff;border:1px solid #e4e4e7;border-radius:12px;overflow:hidden;">
       <tr>
         <td style="padding:24px 28px;">
-          <h1 style="margin:0 0 12px;font-size:20px;font-weight:700;color:#18181b;">Confirm your email address</h1>
-          <p style="margin:0 0 16px;font-size:14px;line-height:1.6;color:#3f3f46;">Hello${htmlName},</p>
-          <p style="margin:0 0 20px;font-size:14px;line-height:1.6;color:#3f3f46;">
-            Please confirm your email address to complete your <strong>ToLetBD</strong> account creation.
+          <h1 style="margin:0 0 12px;font-size:20px;font-weight:700;color:#18181b;">${copy.heading}</h1>
+          <p style="margin:0 0 16px;font-size:14px;line-height:1.6;color:#3f3f46;">${escapeHtml(greeting)}</p>
+          <p style="margin:0 0 20px;font-size:14px;line-height:1.6;color:#3f3f46;">${copy.intro}</p>
+          <p style="margin:0 0 20px;padding:14px 0;text-align:center;font-size:30px;font-weight:700;letter-spacing:8px;color:#0f766e;background:#f0fdfa;border-radius:8px;">${escapeHtml(code)}</p>
+          <p style="margin:0 0 8px;font-size:13px;line-height:1.5;color:#3f3f46;">
+            It expires in ${expiresInMinutes} minutes. Never share this code with anyone; ToLetBD staff will never ask for it.
           </p>
-          <p style="margin:0 0 24px;">
-            <a href="${htmlUrl}" style="display:inline-block;padding:12px 20px;background:#0f766e;color:#ffffff;text-decoration:none;font-size:14px;font-weight:600;border-radius:8px;">Confirm email address</a>
-          </p>
-          <p style="margin:0 0 8px;font-size:12px;color:#71717a;">Or copy and paste this link into your browser:</p>
-          <p style="margin:0 0 20px;font-size:12px;word-break:break-all;color:#0f766e;">${htmlUrl}</p>
-          <p style="margin:0;font-size:12px;line-height:1.5;color:#71717a;">
-            This link expires in 30 minutes. If you did not create an account, you can safely ignore this email.
-          </p>
+          <p style="margin:0;font-size:12px;line-height:1.5;color:#71717a;">${copy.ignore}</p>
         </td>
       </tr>
     </table>
   </body>
 </html>`;
-  await getMailProvider().send({ to, subject, text, html, verifyUrl });
+  await getMailProvider().send({ to, subject: copy.subject, text, html });
 }
