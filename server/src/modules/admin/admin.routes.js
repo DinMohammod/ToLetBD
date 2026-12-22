@@ -31,6 +31,7 @@ import { adminTrustRouter } from '../trust/trust.routes.js';
 import { adminComplaintsRouter } from '../trust/complaintReview.routes.js';
 import { adminOwnerVerificationsRouter } from '../verification/ownerVerification.routes.js';
 import { attachActorNames, getAdminOverview } from './admin.overview.service.js';
+import { assertAccountTypeUnchanged } from '../../lib/roles.js';
 
 export const adminRouter = Router();
 
@@ -113,6 +114,8 @@ adminRouter.patch(
     if (user._id.equals(req.user._id) && !roles.includes(ROLES.ADMIN)) {
       throw badRequest('You cannot remove your own admin role');
     }
+    // Seeker vs owner is fixed at sign-up; only admin (and agent on owner accounts) can change.
+    assertAccountTypeUnchanged(user.roles, roles);
     const before = [...user.roles];
     user.roles = roles;
     user.tokenVersion += 1; // signs the user out everywhere so new permissions apply at once

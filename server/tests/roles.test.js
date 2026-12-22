@@ -178,7 +178,7 @@ describe('admin user management', () => {
     const app = makeApp();
     await createAdmin();
     const { token: adminToken } = await adminLogin(app);
-    const { token: userToken, user } = await signUp(app);
+    const { token: userToken, user } = await signUp(app, { accountType: 'owner' });
 
     const list = await request(app)
       .get('/api/v1/admin/users?search=Rahim')
@@ -190,9 +190,9 @@ describe('admin user management', () => {
     const roles = await request(app)
       .patch(`/api/v1/admin/users/${user.id}/roles`)
       .set('Authorization', `Bearer ${adminToken}`)
-      .send({ roles: ['agent'], reason: 'Verified agency' })
+      .send({ roles: ['owner', 'agent'], reason: 'Verified agency' })
       .expect(200);
-    expect(roles.body.user.roles).toEqual(['user', 'agent']);
+    expect(roles.body.user.roles).toEqual(['user', 'owner', 'agent']);
     // Role change signs the user out so the new permissions apply immediately.
     await request(app)
       .get('/api/v1/users/me')
@@ -216,6 +216,45 @@ describe('admin user management', () => {
       .expect(200);
     expect(logs.body.items[0].meta.reason).toBe('Fraud report');
     expect(JSON.stringify(logs.body)).not.toContain(user.phone);
+  });
+
+  it('keeps the account type (seeker/owner) permanent, while admin can still be managed', async () => {
+    const app = makeApp();
+    await createAdmin();
+    const { token: adminToken } = await adminLogin(app);
+    const seeker = await signUp(app, { phone: '01712345670' });
+    const owner = await signUp(app, { phone: '01712345671', accountType: 'owner' });
+    const setRoles = (id, roles) =>
+      request(app)
+        .patch(`/api/v1/admin/users/${id}/roles`)
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send({ roles, reason: 'Account review' });
+
+    for (const [id, roles] of [
+      [seeker.user.id, ['owner']], // seeker -> owner
+      [seeker.user.id, ['agent']], // seeker -> agent (owner side)
+      [owner.user.id, ['user']], // owner -> seeker
+      [owner.user.id, ['agent']], // dropping the owner role
+    ]) {
+      const res = await setRoles(id, roles).expect(403);
+      expect(res.body.error).toMatchObject({
+        code: 'ROLE_LOCKED',
+        message: 'Account type (user/owner) is permanent and cannot be changed.',
+      });
+    }
+    // Nothing changed, and nobody was signed out.
+    expect((await User.findById(seeker.user.id)).roles).toEqual(['user']);
+    expect((await User.findById(owner.user.id)).roles).toEqual(['user', 'owner']);
+    await request(app)
+      .get('/api/v1/users/me')
+      .set('Authorization', `Bearer ${seeker.token}`)
+      .expect(200);
+
+    // Admin privileges stay manageable on either account type.
+    const promoted = await setRoles(seeker.user.id, ['admin']).expect(200);
+    expect(promoted.body.user.roles).toEqual(['user', 'admin']);
+    await setRoles(seeker.user.id, ['user']).expect(200);
+    await setRoles(owner.user.id, ['owner', 'admin']).expect(200);
   });
 
   it('stops an admin from removing their own admin role or suspending themselves', async () => {

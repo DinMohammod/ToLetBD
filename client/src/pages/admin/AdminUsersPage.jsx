@@ -14,16 +14,37 @@ import { AdminNav } from './AdminNav';
 import { LoadingState } from '@/components/ui/feedback';
 
 const joined = (u) => new Date(u.createdAt).toLocaleDateString('en-GB');
-const OPTIONAL_ROLES = ['owner', 'agent', 'admin'];
+/** Seeker or Owner: fixed at sign-up (an agent account is on the owner side). */
+const accountTypeOf = (roles) =>
+  roles.includes('owner') || roles.includes('agent') ? 'owner' : 'seeker';
+const ACCOUNT_TYPE_LABEL = { seeker: 'Seeker', owner: 'Owner' };
+
+/**
+ * Roles an admin may still change. The owner role is never editable, and agent only on owner
+ * accounts that keep the owner role (so the account stays on the owner side).
+ */
+const editableRolesFor = (roles) => (roles.includes('owner') ? ['agent', 'admin'] : ['admin']);
+
+function AccountTypeBadge({ roles }) {
+  const type = accountTypeOf(roles);
+  return (
+    <Badge variant="outline" title="Account type is fixed at sign-up">
+      {ACCOUNT_TYPE_LABEL[type]}
+    </Badge>
+  );
+}
 
 function RoleBadges({ roles }) {
   return (
     <div className="flex flex-wrap gap-1">
-      {roles.map((r) => (
-        <Badge key={r} variant={r === 'admin' ? 'default' : 'secondary'}>
-          {r}
-        </Badge>
-      ))}
+      <AccountTypeBadge roles={roles} />
+      {roles
+        .filter((r) => r === 'agent' || r === 'admin')
+        .map((r) => (
+          <Badge key={r} variant={r === 'admin' ? 'default' : 'secondary'}>
+            {r}
+          </Badge>
+        ))}
     </div>
   );
 }
@@ -103,10 +124,16 @@ function UserManagePanel({ user, isSelf, onDone, onFeedback }) {
           updateRoles.mutate();
         }}
       >
-        <p className="font-medium">Roles</p>
-        <p className="text-xs text-muted-foreground">Every account keeps the user role.</p>
+        <p className="font-medium">Account type</p>
+        <div className="flex flex-wrap items-center gap-2">
+          <AccountTypeBadge roles={user.roles} />
+          <span className="text-xs text-muted-foreground">
+            Fixed at sign-up. Seeker and Owner accounts can&apos;t be switched.
+          </span>
+        </div>
+        <p className="mt-1 font-medium">Roles</p>
         <div className="flex flex-wrap gap-2 py-1">
-          {OPTIONAL_ROLES.map((r) => {
+          {editableRolesFor(user.roles).map((r) => {
             const locked = isSelf && r === 'admin';
             return (
               <CheckboxField
@@ -313,7 +340,7 @@ export default function AdminUsersPage() {
               <tr>
                 <th className="px-4 py-3 font-medium">Name</th>
                 <th className="px-4 py-3 font-medium">Contact</th>
-                <th className="px-4 py-3 font-medium">Roles</th>
+                <th className="px-4 py-3 font-medium">Account type &amp; roles</th>
                 <th className="px-4 py-3 font-medium">Status</th>
                 <th className="px-4 py-3 font-medium">Listings</th>
                 <th className="px-4 py-3 font-medium">Joined</th>
