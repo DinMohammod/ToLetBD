@@ -49,6 +49,8 @@ function VerificationRow({ item, onFeedback }) {
       setNote('');
       setRowError('');
       queryClient.invalidateQueries({ queryKey: ['admin-verifications'] });
+      // The overview's Pending verifications card counts these requests too.
+      queryClient.invalidateQueries({ queryKey: ['admin-overview'] });
       onFeedback({
         ok: true,
         text: action === 'approve' ? 'Verification approved.' : 'Verification rejected.',
@@ -162,10 +164,15 @@ export function VerificationRequestsSection() {
     select: (d) => d.items,
   });
 
+  const pendingCount = verifications.data?.filter((v) => v.status === 'pending').length ?? 0;
+
   return (
     <section className="grid gap-3 border-t pt-6">
       <div>
-        <h2 className="text-lg font-semibold">Other verification requests</h2>
+        <h2 className="flex flex-wrap items-center gap-2 text-lg font-semibold">
+          Other verification requests
+          {pendingCount > 0 && <Badge variant={VERIF_BADGE.pending}>{pendingCount} pending</Badge>}
+        </h2>
         <p className="mt-1 text-sm text-muted-foreground">
           Note-based requests from owners, such as a site visit for one listing.
         </p>

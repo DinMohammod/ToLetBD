@@ -2,6 +2,7 @@ import mongoose from 'mongoose';
 import {
   AVAILABILITY,
   COMPLAINT_STATUS,
+  DOC_VERIFICATION_STATUS,
   LISTING_STATUS,
   PAYMENT_STATUS,
   ROLES,
@@ -14,9 +15,45 @@ import { Listing } from '../listings/listing.model.js';
 import { Payment, Unlock } from '../payments/payment.model.js';
 import { Complaint, VerificationRequest } from '../trust/trust.model.js';
 import { User } from '../users/user.model.js';
+import { OwnerVerification } from '../verification/ownerVerification.model.js';
 import { VisitRequest } from '../visits/visit.model.js';
 
 const inList = (values) => mongoose.trusted({ $in: values });
+
+/** Owner document checks (NID + selfie, ownership proof) with a part waiting for an admin. */
+const PENDING_DOCUMENTS = {
+  $or: [
+    { 'identity.status': DOC_VERIFICATION_STATUS.PENDING },
+    { 'ownership.status': DOC_VERIFICATION_STATUS.PENDING },
+  ],
+};
+/** Older note-based verification requests (e.g. a site visit for one listing) waiting for an admin. */
+const PENDING_REQUESTS = { status: VERIFICATION_STATUS.PENDING };
+
+/**
+ * Pending verifications, counted the way the /admin/verifications page lists them:
+ * - documents: one per owner (one OwnerVerification record each), even when both the ID and the
+ *   ownership proof are waiting, matching the one card per owner in the Pending tab;
+ * - requests: one per older note-based request, matching the "Other verification requests" list.
+ * The total is the number of items an admin has to act on. owners is the number of different
+ * owners behind them (someone with both a document review and a request counts once there).
+ */
+async function countPendingVerifications() {
+  const [documentOwners, requestOwners] = await Promise.all([
+    OwnerVerification.distinct('owner', PENDING_DOCUMENTS),
+    VerificationRequest.find(PENDING_REQUESTS).select('owner').lean(),
+  ]);
+  const owners = new Set([
+    ...documentOwners.map(String),
+    ...requestOwners.map((r) => String(r.owner)),
+  ]);
+  return {
+    total: documentOwners.length + requestOwners.length,
+    documents: documentOwners.length,
+    requests: requestOwners.length,
+    owners: owners.size,
+  };
+}
 
 export async function attachActorNames(auditRows) {
   const ids = [...new Set(auditRows.filter((r) => r.actorId).map((r) => r.actorId.toString()))];
@@ -71,7 +108,7 @@ export async function getAdminOverview() {
       { $group: { _id: null, count: { $sum: 1 }, totalBdt: { $sum: '$amountBdt' } } },
     ]),
     Unlock.countDocuments(),
-    VerificationRequest.countDocuments({ status: VERIFICATION_STATUS.PENDING }),
+    countPendingVerifications(),
     Complaint.countDocuments({
       status: inList([COMPLAINT_STATUS.OPEN, COMPLAINT_STATUS.INVESTIGATING]),
     }),
@@ -104,7 +141,12 @@ export async function getAdminOverview() {
       totalUnlocks,
     },
     moderation: {
-      pendingVerifications,
+      pendingVerifications: pendingVerifications.total,
+      pendingVerificationBreakdown: {
+        documents: pendingVerifications.documents,
+        requests: pendingVerifications.requests,
+        owners: pendingVerifications.owners,
+      },
       openComplaints,
       pendingVisits,
     },

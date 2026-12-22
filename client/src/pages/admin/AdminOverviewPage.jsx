@@ -26,6 +26,19 @@ const formatTime = (iso) =>
     minute: '2-digit',
   });
 
+const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+
+/** "3 document reviews · 1 other request": what makes up the Pending verifications total. */
+function verificationDetail(b) {
+  if (!b || b.documents + b.requests === 0) return null;
+  return [
+    b.documents > 0 && plural(b.documents, 'document review', 'document reviews'),
+    b.requests > 0 && plural(b.requests, 'other request', 'other requests'),
+  ]
+    .filter(Boolean)
+    .join(' · ');
+}
+
 export default function AdminOverviewPage() {
   const { data, isLoading, error } = useQuery({
     queryKey: ['admin-overview'],
@@ -43,6 +56,7 @@ export default function AdminOverviewPage() {
         {
           label: 'Pending verifications',
           count: data.moderation.pendingVerifications,
+          detail: verificationDetail(data.moderation.pendingVerificationBreakdown),
           to: '/admin/verifications',
           icon: BadgeCheck,
         },
@@ -119,6 +133,7 @@ export default function AdminOverviewPage() {
                   <div className="grid flex-1 gap-0.5">
                     <span className="text-sm text-muted-foreground">{q.label}</span>
                     <span className="text-2xl font-bold tabular-nums">{q.count}</span>
+                    {q.detail && <span className="text-xs text-muted-foreground">{q.detail}</span>}
                   </div>
                   <ChevronRight
                     className="size-5 shrink-0 text-muted-foreground transition-transform duration-200 group-hover:translate-x-0.5 group-hover:text-primary"
