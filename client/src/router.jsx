@@ -13,6 +13,7 @@ import TwoFactorPage from '@/pages/auth/TwoFactorPage';
 // Signed-in areas load on demand so the public pages stay light.
 const HelpPage = lazy(() => import('@/pages/HelpPage'));
 const ComplaintsPage = lazy(() => import('@/pages/ComplaintsPage'));
+const NotificationsPage = lazy(() => import('@/pages/NotificationsPage'));
 const AdminVerificationsPage = lazy(() => import('@/pages/admin/AdminVerificationsPage'));
 const UserDashboardPage = lazy(() => import('@/pages/dashboard/UserDashboardPage'));
 const OwnerDashboardPage = lazy(() => import('@/pages/dashboard/OwnerDashboardPage'));
@@ -85,6 +86,7 @@ export const router = createBrowserRouter([
         children: [
           { path: 'dashboard', element: page(SeekerDashboardPage) },
           { path: 'account', element: page(UserDashboardPage) },
+          { path: 'notifications', element: page(NotificationsPage) },
           {
             // Admins review complaints at /admin/complaints; they never file them.
             element: <NotAdmin redirectTo="/admin/complaints" />,

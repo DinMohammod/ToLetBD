@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button';
 import { homePathFor, useAuth } from '@/auth/context';
 import { cn } from '@/lib/utils';
 import { SiteFooter } from './SiteFooter';
+import { NotificationBell } from '@/components/notifications/NotificationBell';
 import { useOwnerPlanLabel } from '@/lib/ownerPlans';
 
 const navClass = ({ isActive }) =>
@@ -240,20 +241,23 @@ export function AppLayout() {
                     {l.label}
                   </NavLink>
                 ))}
+                <NotificationBell className="ml-1" />
                 <AccountMenu user={user} onSignOut={signOut} />
               </nav>
-              {/* Phone: menu button */}
-              <Button
-                variant="ghost"
-                size="icon"
-                className="md:hidden"
-                aria-label={menuOpen ? 'Close menu' : 'Open menu'}
-                aria-expanded={menuOpen}
-                aria-controls="mobile-menu"
-                onClick={() => setMenuOpen((o) => !o)}
-              >
-                {menuOpen ? <X className="size-5" /> : <Menu className="size-5" />}
-              </Button>
+              {/* Phone: bell + menu button */}
+              <div className="flex items-center gap-1 md:hidden">
+                <NotificationBell />
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  aria-label={menuOpen ? 'Close menu' : 'Open menu'}
+                  aria-expanded={menuOpen}
+                  aria-controls="mobile-menu"
+                  onClick={() => setMenuOpen((o) => !o)}
+                >
+                  {menuOpen ? <X className="size-5" /> : <Menu className="size-5" />}
+                </Button>
+              </div>
             </>
           ) : (
             <nav className="flex shrink-0 items-center gap-1" aria-label="Main">

@@ -1,11 +1,12 @@
 import mongoose from 'mongoose';
-import { COMPLAINT_STATUS as CS, LISTING_STATUS } from '@pp/shared';
+import { COMPLAINT_STATUS_LABELS, COMPLAINT_STATUS as CS, LISTING_STATUS } from '@pp/shared';
 import { conflict, notFound } from '../../lib/errors.js';
 import { AUDIT_ACTIONS, audit } from '../audit/audit.service.js';
 import { Listing } from '../listings/listing.model.js';
 import { User } from '../users/user.model.js';
 import { Complaint, UserWarning } from './trust.model.js';
 import { loadComplaintAttachment } from './trust.service.js';
+import { createNotification } from '../notifications/inbox.service.js';
 
 const inList = (values) => mongoose.trusted({ $in: values });
 const oid = (id) => (mongoose.isValidObjectId(id) ? new mongoose.Types.ObjectId(String(id)) : null);
@@ -211,6 +212,7 @@ export async function reviewComplaint(
   }
 
   const before = c.status;
+  const noteBefore = c.resolutionNote ?? '';
   c.status = status;
   if (resolutionNote !== undefined) c.resolutionNote = resolutionNote;
   if (status === CS.RESOLVED || status === CS.DISMISSED) {
@@ -232,6 +234,24 @@ export async function reviewComplaint(
     });
   }
   await c.save();
+
+  // Tell the reporter when something they can see changed: the status or the note to them.
+  // Internal notes and actions on the listing/owner stay admin-only.
+  const noteChanged = (c.resolutionNote ?? '') !== noteBefore && Boolean(c.resolutionNote);
+  if (before !== status || noteChanged) {
+    const label = COMPLAINT_STATUS_LABELS[status] ?? status;
+    const about = c.subject ? `"${c.subject}"` : 'your complaint';
+    await createNotification({
+      recipient: c.reporter,
+      type: 'complaint_update',
+      title: before !== status ? `Complaint ${label.toLowerCase()}` : 'New reply on your complaint',
+      message: noteChanged
+        ? `Update on ${about}: ${c.resolutionNote}`
+        : `The status of ${about} is now ${label}.`,
+      link: '/complaints',
+      metadata: { complaintId: c._id.toString(), status },
+    });
+  }
 
   await audit(req, {
     actorId: admin,

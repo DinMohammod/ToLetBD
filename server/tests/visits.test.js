@@ -174,5 +174,32 @@ describe('visit requests', () => {
 
     expect(await AuditLog.countDocuments({ action: 'visit.requested' })).toBe(3);
     expect(await AuditLog.countDocuments({ action: 'visit.updated' })).toBe(4);
+
+    // Inbox: the owner hears about each new request, each renter about the owner's answers.
+    const inbox = async (tok) =>
+      (await auth(request(app).get(`${API}/notifications`), tok).expect(200)).body;
+    const ownerInbox = await inbox(o.token);
+    expect(ownerInbox.unreadCount).toBe(3);
+    expect(ownerInbox.items.map((n) => n.type)).toEqual([
+      'visit_request',
+      'visit_request',
+      'visit_request',
+    ]);
+    expect(ownerInbox.items.at(-1)).toMatchObject({
+      title: 'New visit request',
+      link: '/owner/visits',
+    });
+    expect(ownerInbox.items.at(-1).message).toContain('Renter One');
+    const r1Inbox = await inbox(r1.token);
+    expect(r1Inbox.items.map((n) => n.title)).toEqual([
+      'Visit marked completed',
+      'Visit request accepted',
+    ]);
+    expect(r1Inbox.items[1]).toMatchObject({ type: 'visit_update', link: '/dashboard#visits' });
+    expect(r1Inbox.items[1].message).toContain("Owner's note: See you in the afternoon.");
+    const r2Inbox = await inbox(r2.token);
+    expect(r2Inbox.items.map((n) => n.title)).toEqual(['Visit request declined']);
+    // Nothing in any inbox leaks the owner's private contact details.
+    expect(JSON.stringify([ownerInbox, r1Inbox, r2Inbox])).not.toMatch(/01755512345|House 12/);
   });
 });

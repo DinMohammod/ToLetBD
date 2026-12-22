@@ -1,5 +1,5 @@
 import mongoose from 'mongoose';
-import { AVAILABILITY, LISTING_STATUS, VISIT_STATUS } from '@pp/shared';
+import { AVAILABILITY, LISTING_STATUS, VISIT_STATUS, VISIT_TIME_SLOT_LABELS } from '@pp/shared';
 import { badRequest, conflict, notFound } from '../../lib/errors.js';
 import { AUDIT_ACTIONS, audit } from '../audit/audit.service.js';
 import { Category, Subcategory } from '../catalog/catalog.model.js';
@@ -7,6 +7,7 @@ import { Listing } from '../listings/listing.model.js';
 import { describeLocation } from '../locations/location.service.js';
 import { User } from '../users/user.model.js';
 import { VisitRequest } from './visit.model.js';
+import { createNotification } from '../notifications/inbox.service.js';
 
 const oid = (id) => (mongoose.isValidObjectId(id) ? new mongoose.Types.ObjectId(String(id)) : null);
 const inList = (values) => mongoose.trusted({ $in: values });
@@ -84,6 +85,16 @@ export async function requestVisit(user, listingId, { preferredDate, timeSlot, n
     status: VISIT_STATUS.PENDING,
   });
 
+  const slot = VISIT_TIME_SLOT_LABELS[timeSlot]?.en ?? timeSlot;
+  await createNotification({
+    recipient: listing.owner,
+    type: 'visit_request',
+    title: 'New visit request',
+    message: `${user.name || 'A seeker'} would like to visit "${listing.title}" on ${preferredDate}, ${slot}.`,
+    link: '/owner/visits',
+    metadata: { visitId: doc._id.toString(), listingId: listing._id.toString() },
+  });
+
   await audit(req, {
     actorId: user._id,
     action: AUDIT_ACTIONS.VISIT_REQUESTED,
@@ -153,6 +164,22 @@ export async function listOwnerVisits(user, { status } = {}) {
   return Promise.all(rows.map((v) => formatVisit(v, { listingMap, userMap, includeRenter: true })));
 }
 
+/** What the seeker is told when the owner answers their visit request. */
+const VISIT_NOTICE = {
+  [VISIT_STATUS.APPROVED]: {
+    title: 'Visit request accepted',
+    text: (property, date) => `The owner accepted your visit to ${property} on ${date}.`,
+  },
+  [VISIT_STATUS.DECLINED]: {
+    title: 'Visit request declined',
+    text: (property) => `The owner declined your visit request for ${property}.`,
+  },
+  [VISIT_STATUS.COMPLETED]: {
+    title: 'Visit marked completed',
+    text: (property) => `The owner marked your visit to ${property} as completed.`,
+  },
+};
+
 export async function respondToVisit(user, visitId, { action, responseNote }, req) {
   const _id = oid(visitId);
   const v = _id && (await VisitRequest.findOne({ _id, owner: user._id }));
@@ -185,6 +212,19 @@ export async function respondToVisit(user, visitId, { action, responseNote }, re
     Listing.findById(v.listing).select('title rent availability location').lean(),
     User.findById(v.renter).select('name').lean(),
   ]);
+
+  const outcome = VISIT_NOTICE[v.status];
+  if (outcome) {
+    const property = listing?.title ? `"${listing.title}"` : 'the property';
+    await createNotification({
+      recipient: v.renter,
+      type: 'visit_update',
+      title: outcome.title,
+      message: `${outcome.text(property, v.preferredDate)}${responseNote ? ` Owner's note: ${responseNote}` : ''}`,
+      link: '/dashboard#visits',
+      metadata: { visitId: v._id.toString(), listingId: v.listing.toString(), status: v.status },
+    });
+  }
   return formatVisit(v.toObject(), {
     listingMap: listing ? new Map([[listing._id.toString(), listing]]) : new Map(),
     userMap: renter ? new Map([[renter._id.toString(), renter]]) : new Map(),

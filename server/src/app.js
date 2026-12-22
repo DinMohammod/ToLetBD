@@ -19,6 +19,7 @@ import { pricingRouter } from './modules/pricing/pricing.routes.js';
 import { paymentsRouter } from './modules/payments/payment.routes.js';
 import { ownerVisitsRouter, visitsRouter } from './modules/visits/visit.routes.js';
 import { ownerNotificationsRouter } from './modules/notifications/notification.routes.js';
+import { notificationsRouter } from './modules/notifications/inbox.routes.js';
 import { complaintsRouter, ownerVerificationsRouter } from './modules/trust/trust.routes.js';
 import { bookmarksRouter } from './modules/bookmarks/bookmark.routes.js';
 import { ownerAnalyticsRouter } from './modules/analytics/analytics.routes.js';
@@ -97,6 +98,7 @@ export function createApp({ rateLimits = true } = {}) {
   api.use('/visits', visitsRouter);
   api.use('/owner/visits', ownerVisitsRouter);
   api.use('/owner/notifications', ownerNotificationsRouter);
+  api.use('/notifications', notificationsRouter);
   api.use('/owner/verifications', ownerVerificationsRouter);
   api.use('/owner/verification', ownerVerificationRouter);
   api.use('/listings/:listingId/reviews', reviewsRouter);

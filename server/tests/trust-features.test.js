@@ -472,6 +472,17 @@ describe('complaint reviews', () => {
     });
     expect(JSON.stringify(mine.body)).not.toMatch(/Called the owner|internalNotes|warn/);
     expect(await AuditLog.countDocuments({ action: 'user.warned' })).toBe(1);
+
+    // The reporter's inbox: one notice per visible change, never the internal note or the warning.
+    const inbox = await auth(request(app).get(`${API}/notifications`), renter.token).expect(200);
+    expect(inbox.body.unreadCount).toBe(2);
+    expect(inbox.body.items.map((n) => n.title)).toEqual([
+      'Complaint resolved',
+      'Complaint in review',
+    ]);
+    expect(inbox.body.items[0]).toMatchObject({ type: 'complaint_update', link: '/complaints' });
+    expect(inbox.body.items[0].message).toContain('Listing hidden. Thanks!');
+    expect(JSON.stringify(inbox.body)).not.toMatch(/Called the owner|Keep availability/);
   });
 });
 
