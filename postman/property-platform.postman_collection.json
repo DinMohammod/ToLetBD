@@ -1,0 +1,933 @@
+{
+  "info": {
+    "name": "Property Platform API (M0 - M3)",
+    "description": "Auth, users, catalog, locations, listings and admin endpoints. Run the server with SMS_PROVIDER=console and read OTP codes from the server log. Login and verify-phone store the access token in the collection variable `accessToken`. The refresh token is an httpOnly cookie: Postman keeps it in its cookie jar for localhost.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:4000/api/v1"
+    },
+    {
+      "key": "phone",
+      "value": "01712345678"
+    },
+    {
+      "key": "password",
+      "value": "secret123"
+    },
+    {
+      "key": "otp",
+      "value": ""
+    },
+    {
+      "key": "accessToken",
+      "value": ""
+    },
+    {
+      "key": "challengeToken",
+      "value": ""
+    },
+    {
+      "key": "totp",
+      "value": ""
+    },
+    {
+      "key": "userId",
+      "value": ""
+    },
+    {
+      "key": "listingId",
+      "value": ""
+    },
+    {
+      "key": "photoId",
+      "value": ""
+    }
+  ],
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{accessToken}}",
+        "type": "string"
+      }
+    ]
+  },
+  "event": [
+    {
+      "listen": "test",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "// Save tokens from any auth response.",
+          "let body = {};",
+          "try { body = pm.response.json(); } catch (e) {}",
+          "if (body.accessToken) pm.collectionVariables.set('accessToken', body.accessToken);",
+          "if (body.challengeToken) pm.collectionVariables.set('challengeToken', body.challengeToken);"
+        ]
+      }
+    }
+  ],
+  "item": [
+    {
+      "name": "Health",
+      "item": [
+        {
+          "name": "Health check",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "url": "{{baseUrl}}/health"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Auth",
+      "item": [
+        {
+          "name": "Register",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/auth/register",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Rahim Uddin\",\n  \"phone\": \"{{phone}}\",\n  \"password\": \"{{password}}\",\n  \"accountType\": \"user\"\n}"
+            },
+            "description": "accountType: user or owner. Sends a verification code (printed in the server log in development)."
+          }
+        },
+        {
+          "name": "Request OTP",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/auth/otp/request",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"phone\": \"{{phone}}\",\n  \"purpose\": \"verify_phone\"\n}"
+            },
+            "description": "purpose: verify_phone or reset_password. Same answer whether or not the number is registered."
+          }
+        },
+        {
+          "name": "Verify phone",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/auth/verify-phone",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"phone\": \"{{phone}}\",\n  \"code\": \"{{otp}}\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Login",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"phone\": \"{{phone}}\",\n  \"password\": \"{{password}}\"\n}"
+            },
+            "description": "Admins get { twoFactorRequired | twoFactorSetupRequired, challengeToken } instead of a session."
+          }
+        },
+        {
+          "name": "Admin 2FA setup (first login)",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/auth/2fa/setup",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"challengeToken\": \"{{challengeToken}}\"\n}"
+            },
+            "description": "Returns the secret and otpauth URL. Add it to an authenticator app."
+          }
+        },
+        {
+          "name": "Admin 2FA enable (first login)",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/auth/2fa/enable",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"challengeToken\": \"{{challengeToken}}\",\n  \"code\": \"{{totp}}\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Admin 2FA verify",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/auth/2fa/verify",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"challengeToken\": \"{{challengeToken}}\",\n  \"code\": \"{{totp}}\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Refresh session",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "url": "{{baseUrl}}/auth/refresh",
+            "description": "Uses the pp_rt cookie. Each refresh rotates it; reusing an old one signs out every device in that session family."
+          }
+        },
+        {
+          "name": "Me",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/auth/me"
+          }
+        },
+        {
+          "name": "Change password",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/auth/password/change",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"currentPassword\": \"{{password}}\",\n  \"newPassword\": \"newpass456\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Reset password",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/auth/password/reset",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"phone\": \"{{phone}}\",\n  \"code\": \"{{otp}}\",\n  \"newPassword\": \"newpass456\"\n}"
+            },
+            "description": "First call Request OTP with purpose reset_password."
+          }
+        },
+        {
+          "name": "Logout",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "url": "{{baseUrl}}/auth/logout"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Users",
+      "item": [
+        {
+          "name": "My profile",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/users/me"
+          }
+        },
+        {
+          "name": "Update my profile",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/users/me",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Rahim Uddin Khan\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Become an owner",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/users/me/become-owner"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Catalog",
+      "item": [
+        {
+          "name": "List categories",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/catalog",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "catalog"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "Current form of a subcategory",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/catalog/apartment/form",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "catalog",
+                "apartment",
+                "form"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Locations",
+      "item": [
+        {
+          "name": "List divisions",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "url": "{{baseUrl}}/locations"
+          }
+        },
+        {
+          "name": "List children of Cumilla",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "url": "{{baseUrl}}/locations?parent=chattogram.cumilla"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Listings (Public)",
+      "item": [
+        {
+          "name": "List published listings",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "url": "{{baseUrl}}/listings?page=1&limit=20"
+          }
+        },
+        {
+          "name": "Get published listing",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "url": "{{baseUrl}}/listings/{{listingId}}"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Listings (Owner)",
+      "item": [
+        {
+          "name": "My listings",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/owner/listings"
+          }
+        },
+        {
+          "name": "Create draft listing",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/owner/listings",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"subcategoryKey\": \"apartment\",\n  \"title\": \"Two bedroom flat near Kandirpar\",\n  \"description\": \"Bright flat on the third floor with lift, generator and gas line. Family only.\",\n  \"rent\": { \"amount\": 15000, \"unit\": \"month\" },\n  \"availableFrom\": \"2027-01-01\",\n  \"locationKey\": \"chattogram.cumilla.adarsha_sadar.kandirpar\",\n  \"details\": {\n    \"bedrooms\": 2,\n    \"bathrooms\": 2,\n    \"size_sqft\": 1100,\n    \"furnishing\": \"semi_furnished\",\n    \"tenant_type\": \"family\"\n  }\n}"
+            }
+          }
+        },
+        {
+          "name": "Get my listing",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/owner/listings/{{listingId}}"
+          }
+        },
+        {
+          "name": "Update my listing",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/owner/listings/{{listingId}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"rent\": { \"amount\": 16000, \"unit\": \"month\" }\n}"
+            }
+          }
+        },
+        {
+          "name": "Set private contact & location",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/owner/listings/{{listingId}}/private",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"phones\": [\n    { \"number\": \"01755512345\", \"whatsapp\": true },\n    { \"number\": \"01855598765\", \"whatsapp\": false }\n  ],\n  \"address\": \"House 12, Road 3, Kandirpar, Cumilla\",\n  \"geo\": { \"lat\": 23.4612, \"lng\": 91.1801 }\n}"
+            }
+          }
+        },
+        {
+          "name": "Upload listing photo",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/owner/listings/{{listingId}}/photos",
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "photo",
+                  "type": "file",
+                  "src": ""
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Reorder photos",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/owner/listings/{{listingId}}/photos/order",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"ids\": [\"{{photoId}}\"]\n}"
+            }
+          }
+        },
+        {
+          "name": "Delete photo",
+          "request": {
+            "method": "DELETE",
+            "url": "{{baseUrl}}/owner/listings/{{listingId}}/photos/{{photoId}}"
+          }
+        },
+        {
+          "name": "Submit for review",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/owner/listings/{{listingId}}/submit"
+          }
+        },
+        {
+          "name": "Update availability",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/owner/listings/{{listingId}}/availability",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"availability\": \"under_discussion\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Archive listing",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/owner/listings/{{listingId}}/archive"
+          }
+        },
+        {
+          "name": "Restore listing",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/owner/listings/{{listingId}}/restore"
+          }
+        },
+        {
+          "name": "Delete draft listing",
+          "request": {
+            "method": "DELETE",
+            "url": "{{baseUrl}}/owner/listings/{{listingId}}"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Admin",
+      "item": [
+        {
+          "name": "List users",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/admin/users?page=1&limit=20&search=&role=&status=",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "users"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "limit",
+                  "value": "20"
+                },
+                {
+                  "key": "search",
+                  "value": "",
+                  "disabled": true
+                },
+                {
+                  "key": "role",
+                  "value": "",
+                  "disabled": true
+                },
+                {
+                  "key": "status",
+                  "value": "",
+                  "disabled": true
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Get user",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/admin/users/{{userId}}"
+          }
+        },
+        {
+          "name": "Change user roles",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/admin/users/{{userId}}/roles",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"roles\": [\"agent\"],\n  \"reason\": \"Verified agency documents\"\n}"
+            },
+            "description": "'user' is always kept. Signs the user out so new permissions apply at once. Audited."
+          }
+        },
+        {
+          "name": "Change user status",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/admin/users/{{userId}}/status",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"suspended\",\n  \"reason\": \"Fraud report\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Audit log",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/admin/audit-logs?page=1&limit=50"
+          }
+        },
+        {
+          "name": "Catalog (with hidden items)",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/admin/catalog",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "catalog"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Turn a category off or on",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"active\": false\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/admin/catalog/categories/billboard",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "catalog",
+                "categories",
+                "billboard"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Change rent units",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"priceUnits\": [\n    \"day\",\n    \"week\"\n  ]\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/admin/catalog/subcategories/digital_billboard",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "catalog",
+                "subcategories",
+                "digital_billboard"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Subcategory form (admin)",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/admin/catalog/subcategories/apartment",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "catalog",
+                "subcategories",
+                "apartment"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Save a new form version",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"expectedVersion\": 1,\n  \"note\": \"Explain what changed\",\n  \"fields\": [\n    \"<copy fields from the GET above and edit>\"\n  ]\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/admin/catalog/subcategories/apartment/form",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "catalog",
+                "subcategories",
+                "apartment",
+                "form"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Form versions",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/admin/catalog/subcategories/apartment/versions",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "catalog",
+                "subcategories",
+                "apartment",
+                "versions"
+              ]
+            }
+          }
+        },
+        {
+          "name": "One form version",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/admin/catalog/subcategories/apartment/versions/1",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "catalog",
+                "subcategories",
+                "apartment",
+                "versions",
+                "1"
+              ]
+            }
+          }
+        },
+        {
+          "name": "List locations (admin)",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/admin/locations?parent=chattogram.cumilla"
+          }
+        },
+        {
+          "name": "Create location",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/admin/locations",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"parentKey\": \"chattogram.cumilla.barura\",\n  \"name\": { \"en\": \"Barura Bazar\", \"bn\": \"বরুড়া বাজার\" }\n}"
+            }
+          }
+        },
+        {
+          "name": "Update location",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/admin/locations/chattogram.cumilla.barura.barura_bazar",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"active\": false\n}"
+            }
+          }
+        },
+        {
+          "name": "List listings for review",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/admin/listings?status=pending&page=1&limit=20"
+          }
+        },
+        {
+          "name": "Get listing for review (audited)",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/admin/listings/{{listingId}}"
+          }
+        },
+        {
+          "name": "Approve listing",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/admin/listings/{{listingId}}/approve",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"revision\": 1\n}"
+            }
+          }
+        },
+        {
+          "name": "Reject listing",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/admin/listings/{{listingId}}/reject",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"revision\": 1,\n  \"reason\": \"Photos are blurry\"\n}"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

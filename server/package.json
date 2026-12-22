@@ -1,0 +1,39 @@
+{
+  "name": "@pp/server",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "main": "src/server.js",
+  "scripts": {
+    "dev": "node --watch --env-file-if-exists=.env src/server.js",
+    "start": "node src/server.js",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "seed:admin": "node --env-file-if-exists=.env src/scripts/seed-admin.js",
+    "seed:listings": "node --env-file-if-exists=.env src/scripts/seed-listings.js",
+    "reset:admin-2fa": "node --env-file-if-exists=.env src/scripts/reset-admin-2fa.js"
+  },
+  "dependencies": {
+    "@pp/shared": "0.1.0",
+    "bcrypt": "^6.0.0",
+    "cookie-parser": "^1.4.7",
+    "cors": "^2.8.5",
+    "express": "^5.1.0",
+    "express-rate-limit": "^7.5.0",
+    "helmet": "^8.0.0",
+    "jsonwebtoken": "^9.0.2",
+    "mongoose": "^9.13.6",
+    "multer": "^2.5.0",
+    "nodemailer": "^10.6.8",
+    "otplib": "^12.0.1",
+    "pino": "^9.6.0",
+    "pino-http": "^10.3.0",
+    "sharp": "^0.35.6",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "mongodb-memory-server": "^12.1.0",
+    "supertest": "^7.0.0",
+    "vitest": "^5.1.2"
+  }
+}

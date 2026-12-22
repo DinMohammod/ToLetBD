@@ -1,0 +1,169 @@
+import { Link } from 'react-router';
+import { useQuery } from '@tanstack/react-query';
+import {
+  BadgeCheck,
+  Building2,
+  ChevronRight,
+  ClipboardCheck,
+  Flag,
+  Unlock,
+  Users,
+  Wallet,
+} from 'lucide-react';
+import { Alert } from '@/components/ui/alert';
+import { Badge } from '@/components/ui/badge';
+import { StatCard } from '@/components/ui/dashboard';
+import { api } from '@/lib/api';
+import { formatBdt } from '@/lib/pricing';
+import { AdminNav } from './AdminNav';
+import { EmptyState, LoadingState, PageHeader } from '@/components/ui/feedback';
+
+const formatTime = (iso) =>
+  new Date(iso).toLocaleString('en-GB', {
+    day: 'numeric',
+    month: 'short',
+    hour: '2-digit',
+    minute: '2-digit',
+  });
+
+export default function AdminOverviewPage() {
+  const { data, isLoading, error } = useQuery({
+    queryKey: ['admin-overview'],
+    queryFn: () => api('/admin/overview'),
+  });
+
+  const queues = data
+    ? [
+        {
+          label: 'Pending listing reviews',
+          count: data.listings.pendingReview,
+          to: '/admin/listings',
+          icon: ClipboardCheck,
+        },
+        {
+          label: 'Pending verifications',
+          count: data.moderation.pendingVerifications,
+          to: '/admin/verifications',
+          icon: BadgeCheck,
+        },
+        {
+          label: 'Open complaints',
+          count: data.moderation.openComplaints,
+          to: '/admin/complaints',
+          icon: Flag,
+        },
+      ]
+    : [];
+
+  return (
+    <div className="grid gap-6 sm:gap-8">
+      <AdminNav />
+      <PageHeader
+        title="Admin overview"
+        description="Platform metrics, moderation queues, and recent audited actions."
+      />
+
+      {error && <Alert variant="destructive">{error.message}</Alert>}
+      {isLoading && <LoadingState />}
+
+      {data && (
+        <>
+          <div className="grid grid-cols-1 gap-3 min-[420px]:grid-cols-2 sm:gap-4 lg:grid-cols-4">
+            <StatCard
+              label="Total users"
+              icon={Users}
+              value={data.users.total}
+              hint={`${data.users.owners} owners · ${data.users.agents} agents · ${data.users.suspended} suspended`}
+            />
+            <StatCard
+              label="Published listings"
+              icon={Building2}
+              tone="info"
+              value={data.listings.published}
+              hint={`${data.listings.available} available · ${data.listings.rented} rented`}
+            />
+            <StatCard
+              label="Total revenue"
+              icon={Wallet}
+              tone="success"
+              value={formatBdt(data.revenue.totalRevenueBdt)}
+              hint={`${data.revenue.paidPayments} paid payments`}
+            />
+            <StatCard
+              label="Total unlocks"
+              icon={Unlock}
+              tone="warning"
+              value={data.revenue.totalUnlocks}
+              hint={`${data.moderation.pendingVisits} pending visits`}
+            />
+          </div>
+
+          <section className="grid gap-3">
+            <h2 className="text-lg font-semibold">Moderation queues</h2>
+            <div className="grid gap-3 sm:grid-cols-3 sm:gap-4">
+              {queues.map((q) => (
+                <Link
+                  key={q.label}
+                  to={q.to}
+                  className="group flex items-center gap-3 rounded-2xl border bg-card p-4 shadow-soft transition-[border-color,box-shadow] duration-200 hover:border-primary/40 hover:shadow-lift"
+                >
+                  <span
+                    className={
+                      q.count > 0
+                        ? 'flex size-10 shrink-0 items-center justify-center rounded-xl bg-warning/15 text-[oklch(0.5_0.12_60)]'
+                        : 'flex size-10 shrink-0 items-center justify-center rounded-xl bg-secondary text-muted-foreground'
+                    }
+                  >
+                    <q.icon className="size-5" aria-hidden />
+                  </span>
+                  <div className="grid flex-1 gap-0.5">
+                    <span className="text-sm text-muted-foreground">{q.label}</span>
+                    <span className="text-2xl font-bold tabular-nums">{q.count}</span>
+                  </div>
+                  <ChevronRight
+                    className="size-5 shrink-0 text-muted-foreground transition-transform duration-200 group-hover:translate-x-0.5 group-hover:text-primary"
+                    aria-hidden
+                  />
+                </Link>
+              ))}
+            </div>
+          </section>
+
+          <section className="grid gap-3">
+            <div className="flex items-center justify-between gap-2">
+              <h2 className="text-lg font-semibold">Recent audit activity</h2>
+              <Link to="/admin/audit" className="text-sm font-medium text-primary hover:underline">
+                View all
+              </Link>
+            </div>
+            {data.recentAudit.length === 0 ? (
+              <EmptyState title="No audit entries yet">
+                Sensitive actions will show up here as people use the platform.
+              </EmptyState>
+            ) : (
+              <ul className="divide-y overflow-hidden rounded-2xl border bg-card text-sm shadow-soft">
+                {data.recentAudit.map((entry) => (
+                  <li
+                    key={entry._id}
+                    className="flex flex-wrap items-center justify-between gap-2 px-4 py-3.5 transition-colors hover:bg-secondary/40"
+                  >
+                    <div className="flex flex-wrap items-center gap-2 min-w-0">
+                      <span className="font-medium">{entry.actorName}</span>
+                      <Badge variant="secondary">{entry.action}</Badge>
+                      {entry.targetType && (
+                        <span className="text-xs text-muted-foreground">{entry.targetType}</span>
+                      )}
+                    </div>
+                    <span className="text-xs text-muted-foreground">
+                      {formatTime(entry.createdAt)}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+        </>
+      )}
+    </div>
+  );
+}
