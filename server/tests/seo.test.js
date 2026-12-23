@@ -88,7 +88,7 @@ describe('sitemap.xml', () => {
     const xml = res.text;
     expect(xml).toMatch(/^<\?xml version="1.0" encoding="UTF-8"\?>/);
     expect(xml).toContain('<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">');
-    for (const path of ['/', '/listings', '/categories', '/subscriptions', '/help']) {
+    for (const path of ['/', '/listings', '/categories', '/help']) {
       expect(xml).toContain(`<loc>http://localhost:5173${path}</loc>`);
     }
     expect(xml).toContain('<loc>http://localhost:5173/categories/apartment</loc>');
@@ -100,7 +100,7 @@ describe('sitemap.xml', () => {
     // Only URLs: no titles, contact details or addresses.
     expect(xml).not.toMatch(/01755512345|House 12|Sitemap test flat/);
     // Private areas are never listed.
-    expect(xml).not.toMatch(/\/(admin|owner|dashboard|account)\b/);
+    expect(xml).not.toMatch(/\/(admin|owner|dashboard|account|subscriptions)\b/);
   });
 });
 

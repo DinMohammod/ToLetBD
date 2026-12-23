@@ -13,7 +13,6 @@ const STATIC_PAGES = [
   { path: '/', changefreq: 'daily', priority: '1.0' },
   { path: '/listings', changefreq: 'hourly', priority: '0.9' },
   { path: '/categories', changefreq: 'weekly', priority: '0.7' },
-  { path: '/subscriptions', changefreq: 'monthly', priority: '0.5' },
   { path: '/help', changefreq: 'monthly', priority: '0.4' },
 ];
 

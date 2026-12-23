@@ -329,9 +329,6 @@ export function AppLayout() {
               <NavLink to="/categories" className={(s) => cn(navClass(s), 'hidden sm:block')}>
                 {t('nav.categories')}
               </NavLink>
-              <NavLink to="/subscriptions" className={(s) => cn(navClass(s), 'hidden md:block')}>
-                {t('nav.packs')}
-              </NavLink>
               <LanguageToggle className="mx-1" />
               <Button variant="ghost" size="sm" asChild className="hidden min-[420px]:inline-flex">
                 <Link to="/login">{t('common.signIn')}</Link>

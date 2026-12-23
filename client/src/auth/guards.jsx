@@ -1,5 +1,5 @@
 import { Navigate, Outlet, useLocation } from 'react-router';
-import { homePathFor, useAuth } from './context';
+import { homePathFor, useAuth, useRole } from './context';
 import { msg } from '@/i18n';
 
 function FullPageLoader() {
@@ -32,6 +32,13 @@ export function GuestOnly() {
   const { status, user } = useAuth();
   if (status === 'loading') return <FullPageLoader />;
   if (status === 'authenticated') return <Navigate to={homePathFor(user)} replace />;
+  return <Outlet />;
+}
+
+/** Seeker packs: owners have their own plans, so they are sent there. Use inside RequireAuth. */
+export function NotOwner({ redirectTo = '/owner' }) {
+  const { isAdmin, isOwner } = useRole();
+  if (isOwner && !isAdmin) return <Navigate to={redirectTo} replace />;
   return <Outlet />;
 }
 

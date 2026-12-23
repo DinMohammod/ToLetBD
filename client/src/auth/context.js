@@ -17,12 +17,12 @@ export function homePathFor(user) {
 }
 
 /**
- * The signed-in account's type. isSeeker is true for anyone who is neither an owner nor an admin,
- * guests included (they see seeker links such as Packs).
+ * The signed-in account's type. isSeeker is true for a signed-in user who is neither an owner nor an
+ * admin; guests are not seekers, so they don't see seeker links such as Packs.
  */
 export function useRole() {
   const { user } = useAuth();
   const isAdmin = isAdminAccount(user);
   const isOwner = isOwnerAccount(user);
-  return { isAdmin, isOwner, isSeeker: !isAdmin && !isOwner };
+  return { isAdmin, isOwner, isSeeker: Boolean(user) && !isAdmin && !isOwner };
 }

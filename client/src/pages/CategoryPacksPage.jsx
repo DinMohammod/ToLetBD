@@ -1,8 +1,8 @@
 import { useState } from 'react';
-import { Link, useNavigate } from 'react-router';
+import { useNavigate } from 'react-router';
 import { useMutation } from '@tanstack/react-query';
 import { Check, Info, Package, ShieldAlert } from 'lucide-react';
-import { useAuth, useRole } from '@/auth/context';
+import { useRole } from '@/auth/context';
 import { Alert } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -62,12 +62,10 @@ function PackCard({ pack, owned, onBuy, busy, disabled }) {
 
 export default function CategoryPacksPage() {
   const navigate = useNavigate();
-  const { isAuthenticated } = useAuth();
-  // Packs are for seekers only: admins and owners see the page but can't buy.
-  const { isAdmin, isOwner } = useRole();
-  const cantBuy = isAdmin || isOwner;
+  // The router keeps guests and owners out; admins see the page but can't buy.
+  const { isAdmin } = useRole();
   const { data, isLoading, error } = usePackPlans();
-  const mine = useUserDashboard(isAuthenticated && !cantBuy);
+  const mine = useUserDashboard(!isAdmin);
   const [filter, setFilter] = useState('all');
   const [buyError, setBuyError] = useState('');
 
@@ -79,10 +77,6 @@ export default function CategoryPacksPage() {
   });
   const onBuy = (pack) => {
     setBuyError('');
-    if (!isAuthenticated) {
-      navigate('/login', { state: { from: '/subscriptions' } });
-      return;
-    }
     buy.mutate(pack);
   };
 
@@ -114,15 +108,6 @@ export default function CategoryPacksPage() {
         )}
       />
       {isAdmin && <Alert>{msg('Admin accounts don’t buy packs. This is what seekers see.')}</Alert>}
-      {isOwner && !isAdmin && (
-        <Alert>
-          {msg('Packs are for people looking for a property. As an owner, see your')}
-          <Link to="/owner/subscription" className="font-medium underline">
-            {msg('owner plan')}
-          </Link>
-          {msg('instead.')}
-        </Alert>
-      )}
       {buyError && <Alert variant="destructive">{buyError}</Alert>}
 
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
@@ -176,7 +161,7 @@ export default function CategoryPacksPage() {
                 pack={p}
                 owned={left[p.categorySlug] ?? 0}
                 busy={buy.isPending && buy.variables?.categorySlug === p.categorySlug}
-                disabled={cantBuy}
+                disabled={isAdmin}
                 onBuy={onBuy}
               />
             ))}

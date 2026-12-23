@@ -1,7 +1,7 @@
 import { lazy, Suspense } from 'react';
 import { Navigate, createBrowserRouter } from 'react-router';
 import { AppLayout } from '@/components/layout/AppLayout';
-import { GuestOnly, NotAdmin, RequireAuth } from '@/auth/guards';
+import { GuestOnly, NotAdmin, NotOwner, RequireAuth } from '@/auth/guards';
 import HomePage from '@/pages/HomePage';
 import LoginPage from '@/pages/auth/LoginPage';
 import RegisterPage from '@/pages/auth/RegisterPage';
@@ -84,11 +84,6 @@ export const router = createBrowserRouter([
         element: page(HelpPage),
         handle: { meta: { title: 'meta.help', description: 'meta.helpDescription' } },
       },
-      {
-        path: 'subscriptions',
-        element: page(CategoryPacksPage),
-        handle: { meta: { title: 'meta.packs', description: 'meta.packsDescription' } },
-      },
       // Credit plans were replaced by category packs.
       { path: 'pricing', element: <Navigate to="/subscriptions" replace /> },
       {
@@ -154,6 +149,17 @@ export const router = createBrowserRouter([
             path: 'notifications',
             element: page(NotificationsPage),
             handle: { meta: { title: 'meta.notifications', noindex: true } },
+          },
+          {
+            // Packs are shown after sign-in only; owners see their own plans instead.
+            element: <NotOwner redirectTo="/owner/subscription" />,
+            children: [
+              {
+                path: 'subscriptions',
+                element: page(CategoryPacksPage),
+                handle: { meta: { title: 'meta.packs', noindex: true } },
+              },
+            ],
           },
           {
             // Admins review complaints at /admin/complaints; they never file them.

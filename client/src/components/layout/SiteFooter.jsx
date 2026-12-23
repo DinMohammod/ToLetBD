@@ -51,7 +51,7 @@ const SUPPORT_LINKS = [
 
 export function SiteFooter() {
   // Admins review complaints instead of filing them.
-  // Seeker-only links (unlock packs) are hidden from owners and admins.
+  // Seeker-only links (unlock packs) are hidden from guests, owners and admins.
   const { isAdmin, isSeeker } = useRole();
   const { t } = useI18n();
   const socials = SITE.social.filter((s) => s.url);
